@@ -140,6 +140,12 @@
                             </div>
                             <p class="text-[11px] text-slate-500 mt-1">In 2026 dollars. Automatically adjusted for inflation each year.</p>
                         </div>
+                        <div>
+                            <label for="input-social-security" class="block text-xs font-semibold text-slate-600 mb-1">Social Security at Age 62 ($/month, Before Tax)</label>
+                            <input type="number" id="input-social-security" min="0" max="1000000" step="1"
+                                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                            <p class="text-[11px] text-slate-500 mt-1">Enter the monthly estimate in today's dollars. Benefits are inflation-adjusted, modeled for full years from age 62 during retirement, and taxed using federal rules and the flat state rate. Benefits while working and the earnings test are not modeled.</p>
+                        </div>
                     </div>
                 </section>
 
@@ -155,7 +161,7 @@
                             + Add Brokerage
                         </button>
                     </div>
-                    <p class="text-xs text-slate-500 mb-3">Enter negative numbers for unrealized losses (e.g. -15000) to model tax-loss harvesting &amp; carryforwards.</p>
+                    <p class="text-xs text-slate-500 mb-3">Enter negative numbers for unrealized losses (e.g. -15000) to model tax-loss harvesting &amp; carryforwards. Annual contributions are fixed dollars, added at year-end before retirement.</p>
                     <div id="taxable-accounts-list" class="space-y-3">
                         <!-- Dynamic Taxable Account Cards -->
                     </div>
@@ -175,6 +181,7 @@
                     </div>
                     <p class="text-xs text-slate-500 mb-3 leading-relaxed">
                         Add <strong>Traditional 401(k)</strong>, <strong>SEP IRA</strong>, and <strong>Traditional IRA</strong> as Tax-Deferred; add <strong>Roth 401(k)</strong>, <strong>Roth IRA</strong>, and <strong>Roth SEP IRA</strong> as Tax-Free (Roth).
+                        Annual contributions are fixed dollars, added at year-end before retirement. Contribution limits and tax deductions are not modeled.
                     </p>
                     <div id="nontaxable-accounts-list" class="space-y-3">
                         <!-- Dynamic Tax-Advantaged Account Cards -->
@@ -389,7 +396,9 @@
                                     <th class="py-3 px-4 whitespace-nowrap">Year</th>
                                     <th class="py-3 px-3 whitespace-nowrap">Age</th>
                                     <th class="py-3 px-3 whitespace-nowrap">Phase</th>
+                                    <th class="py-3 px-3 whitespace-nowrap text-right">Contributions</th>
                                     <th class="py-3 px-3 whitespace-nowrap text-right">Spending Target</th>
+                                    <th class="py-3 px-3 whitespace-nowrap text-right">Social Security</th>
                                     <th class="py-3 px-3 whitespace-nowrap text-right text-blue-700">Taxable W/D</th>
                                     <th class="py-3 px-3 whitespace-nowrap text-right text-emerald-700">Tax-Free (Roth)</th>
                                     <th class="py-3 px-3 whitespace-nowrap text-right text-amber-700">Tax-Deferred</th>
@@ -495,6 +504,7 @@
                 birthYear: 1985,
                 filingStatus: 'MFJ',
                 annualSpending: 75000,
+                socialSecurityMonthly: 0,
                 expectedReturn: 7.0,
                 inflationRate: 2.5,
                 planToAge: 90,
@@ -503,13 +513,13 @@
                 applyEarlyPenalty: true,
                 displayMode: 'real', // 'real' | 'nominal'
                 taxableAccounts: [
-                    { id: 'tx_1', name: 'Joint Brokerage (Index ETFs)', balance: 180000, unrealizedGain: 55000 },
-                    { id: 'tx_2', name: 'Individual Brokerage (Loss Lot)', balance: 45000, unrealizedGain: -12000 }
+                    { id: 'tx_1', name: 'Joint Brokerage (Index ETFs)', balance: 180000, unrealizedGain: 55000, annualContribution: 0 },
+                    { id: 'tx_2', name: 'Individual Brokerage (Loss Lot)', balance: 45000, unrealizedGain: -12000, annualContribution: 0 }
                 ],
                 nonTaxableAccounts: [
-                    { id: 'nt_1', name: 'Employer 401(k)', preset: 'trad_401k', balance: 320000 },
-                    { id: 'nt_2', name: 'Consulting SEP IRA', preset: 'sep_ira', balance: 110000 },
-                    { id: 'nt_3', name: 'Personal Roth IRA', preset: 'roth_ira', balance: 95000 }
+                    { id: 'nt_1', name: 'Employer 401(k)', preset: 'trad_401k', balance: 320000, annualContribution: 0 },
+                    { id: 'nt_2', name: 'Consulting SEP IRA', preset: 'sep_ira', balance: 110000, annualContribution: 0 },
+                    { id: 'nt_3', name: 'Personal Roth IRA', preset: 'roth_ira', balance: 95000, annualContribution: 0 }
                 ]
             };
         }
@@ -534,8 +544,8 @@
                 return {
                     ...def,
                     ...parsed,
-                    taxableAccounts: Array.isArray(parsed.taxableAccounts) ? parsed.taxableAccounts : def.taxableAccounts,
-                    nonTaxableAccounts: Array.isArray(parsed.nonTaxableAccounts) ? parsed.nonTaxableAccounts : def.nonTaxableAccounts
+                    taxableAccounts: Array.isArray(parsed.taxableAccounts) ? parsed.taxableAccounts.map(a => ({ annualContribution: 0, ...a })) : def.taxableAccounts,
+                    nonTaxableAccounts: Array.isArray(parsed.nonTaxableAccounts) ? parsed.nonTaxableAccounts.map(a => ({ annualContribution: 0, ...a })) : def.nonTaxableAccounts
                 };
             } catch (e) {
                 return getDefaultState();
@@ -611,7 +621,8 @@
             filingStatus,
             inflationFactor,
             stateTaxRate,
-            earlyPenaltyAmount
+            earlyPenaltyAmount,
+            socialSecurity = 0
         }) {
             const status = IRS_2026.STANDARD_DEDUCTION[filingStatus] ? filingStatus : 'Single';
             const stdDed = IRS_2026.STANDARD_DEDUCTION[status] * inflationFactor;
@@ -631,7 +642,15 @@
                 lossCarryforwardOut = totalLoss - ordinaryLossOffset;
             }
 
-            const adjustedOrdinary = Math.max(0, ordinaryIncome - ordinaryLossOffset);
+            const baseThreshold = status === 'MFJ' ? 32000 : 25000;
+            const upperThreshold = status === 'MFJ' ? 44000 : 34000;
+            const combinedIncome = ordinaryIncome + taxableCapGain - ordinaryLossOffset + socialSecurity * 0.5;
+            const taxableSocialSecurity = combinedIncome <= baseThreshold ? 0
+                : combinedIncome <= upperThreshold
+                    ? Math.min(socialSecurity * 0.5, (combinedIncome - baseThreshold) * 0.5)
+                    : Math.min(socialSecurity * 0.85,
+                        (combinedIncome - upperThreshold) * 0.85 + Math.min(socialSecurity * 0.5, (upperThreshold - baseThreshold) * 0.5));
+            const adjustedOrdinary = Math.max(0, ordinaryIncome + taxableSocialSecurity - ordinaryLossOffset);
             const taxableOrdinary = Math.max(0, adjustedOrdinary - stdDed);
             // Unused standard deduction can offset capital gains
             const unusedStdDed = Math.max(0, stdDed - adjustedOrdinary);
@@ -684,6 +703,7 @@
                 fedLtcgTax,
                 stateTax,
                 earlyPenaltyAmount,
+                taxableSocialSecurity,
                 lossCarryforwardOut
             };
         }
@@ -711,7 +731,8 @@
             filingStatus,
             inflationFactor,
             stateTaxRate,
-            applyEarlyPenalty
+            applyEarlyPenalty,
+            socialSecurity = 0
         }) {
             const lots = cloneLots(taxableLots);
             let roth = rothBalance;
@@ -795,10 +816,11 @@
                 filingStatus,
                 inflationFactor,
                 stateTaxRate,
-                earlyPenaltyAmount
+                earlyPenaltyAmount,
+                socialSecurity
             });
 
-            const netCash = totalPulled - taxResult.totalTax;
+            const netCash = totalPulled + socialSecurity - taxResult.totalTax;
 
             return {
                 totalPulled,
@@ -828,16 +850,17 @@
 
             const totalAvailable = taxableLots.reduce((s, l) => s + l.balance, 0) + rothBalance + deferredBalance;
 
-            if (targetSpending <= 0.01) {
+            const noWithdrawal = evaluateGrossWithdrawal({ ...params, grossTarget: 0 });
+            if (noWithdrawal.netCash >= targetSpending) {
                 return {
-                    ...evaluateGrossWithdrawal({ ...params, grossTarget: 0 }),
+                    ...noWithdrawal,
                     shortfall: false
                 };
             }
 
             if (totalAvailable <= 0.01) {
                 return {
-                    ...evaluateGrossWithdrawal({ ...params, grossTarget: 0 }),
+                    ...noWithdrawal,
                     shortfall: true
                 };
             }
@@ -852,7 +875,7 @@
             }
 
             // Binary search for exact gross withdrawal yielding netCash == targetSpending
-            let low = Math.min(targetSpending, totalAvailable);
+            let low = Math.min(Math.max(0, targetSpending - (params.socialSecurity || 0)), totalAvailable);
             let high = totalAvailable;
             let best = maxEval;
 
@@ -936,10 +959,13 @@
                 let realizedGainLoss = 0;
                 let totalTax = 0;
                 let totalGross = 0;
+                let socialSecurity = 0;
+                let contributions = 0;
                 let shortfall = false;
 
                 if (isRetired) {
                     spendingNominal = cfg.annualSpending * inflationFactor;
+                    socialSecurity = age >= 62 ? cfg.socialSecurityMonthly * 12 * inflationFactor : 0;
                     const res = solveYearWithdrawal({
                         targetSpending: spendingNominal,
                         taxableLots,
@@ -951,7 +977,8 @@
                         filingStatus: cfg.filingStatus,
                         inflationFactor,
                         stateTaxRate: cfg.stateTaxRate,
-                        applyEarlyPenalty: cfg.applyEarlyPenalty
+                        applyEarlyPenalty: cfg.applyEarlyPenalty,
+                        socialSecurity
                     });
 
                     taxableLots = res.nextLots;
@@ -962,9 +989,13 @@
                     pulledDeferred = res.pulledDeferred;
                     realizedGainLoss = res.realizedGainLoss;
                     totalTax = res.taxResult.totalTax;
-                    totalGross = res.totalPulled;
+                    totalGross = res.totalPulled + socialSecurity;
                     lossCarryforward = res.taxResult.lossCarryforwardOut;
                     shortfall = res.shortfall;
+                    if (res.totalPulled === 0 && res.netCash > spendingNominal) {
+                        const surplus = res.netCash - spendingNominal;
+                        taxableLots.push({ balance: surplus, basis: surplus });
+                    }
 
                     if (shortfall) survived = false;
 
@@ -981,6 +1012,21 @@
                 rothBalance *= (1 + nominalReturn);
                 deferredBalance *= (1 + nominalReturn);
 
+                if (!isRetired) {
+                    cfg.taxableAccounts.forEach((acc, index) => {
+                        const amount = Math.max(0, Number(acc.annualContribution) || 0);
+                        taxableLots[index].balance += amount;
+                        taxableLots[index].basis += amount;
+                        contributions += amount;
+                    });
+                    for (const acc of cfg.nonTaxableAccounts) {
+                        const amount = Math.max(0, Number(acc.annualContribution) || 0);
+                        if (getPresetTaxType(acc.preset) === 'roth') rothBalance += amount;
+                        else deferredBalance += amount;
+                        contributions += amount;
+                    }
+                }
+
                 const endTaxable = taxableLots.reduce((s, l) => s + l.balance, 0);
                 const endTotal = endTaxable + rothBalance + deferredBalance;
 
@@ -989,7 +1035,9 @@
                     age,
                     phase: isRetired ? 'Retirement' : 'Accumulation',
                     inflationFactor,
+                    contributions,
                     spendingNominal,
+                    socialSecurity,
                     pulledTaxable,
                     pulledRoth,
                     pulledDeferred,
@@ -1099,6 +1147,10 @@
                                     class="taxable-input w-full bg-white rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none">
                             </div>
                         </div>
+                        <label class="block text-[11px] font-medium text-slate-500">Annual Contribution ($)
+                            <input type="number" value="${acc.annualContribution}" min="0" step="1000" data-field="annualContribution"
+                                class="taxable-input mt-1 w-full bg-white rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none">
+                        </label>
                         <div class="flex items-center justify-between pt-1 text-[11px]">
                             <span class="text-slate-500">Est. Cost Basis: <strong class="basis-display text-slate-700">${fmtCurrency(basis)}</strong></span>
                             <span class="gain-badge px-2 py-0.5 rounded-full font-semibold ${badgeClass}">${badgeText}</span>
@@ -1168,6 +1220,10 @@
                                     class="nontaxable-input w-full bg-white rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none">
                             </div>
                         </div>
+                        <label class="block text-[11px] font-medium text-slate-500">Annual Contribution ($)
+                            <input type="number" value="${acc.annualContribution}" min="0" step="1000" data-field="annualContribution"
+                                class="nontaxable-input mt-1 w-full bg-white rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none">
+                        </label>
                         <div class="flex items-center justify-between pt-0.5 text-[11px]">
                             <span class="text-slate-500">Tax Treatment:</span>
                             <span class="tax-type-badge px-2 py-0.5 rounded-full font-semibold ${badgeClass}">${badgeLabel}</span>
@@ -1194,6 +1250,7 @@
             document.getElementById('input-birth-year').value = state.birthYear;
             document.getElementById('input-filing-status').value = state.filingStatus;
             document.getElementById('input-spending').value = state.annualSpending;
+            document.getElementById('input-social-security').value = state.socialSecurityMonthly;
             document.getElementById('input-return').value = state.expectedReturn;
             document.getElementById('input-inflation').value = state.inflationRate;
             document.getElementById('input-plan-age').value = state.planToAge;
@@ -1540,7 +1597,9 @@
                         <td class="py-2.5 px-4 font-bold text-slate-900">${r.year}</td>
                         <td class="py-2.5 px-3 text-slate-600">${r.age}</td>
                         <td class="py-2.5 px-3">${phaseBadge}</td>
+                        <td class="py-2.5 px-3 text-right">${r.contributions > 0.5 ? fmtCurrency(scaleVal(r.contributions, r)) : '—'}</td>
                         <td class="py-2.5 px-3 text-right font-semibold">${isRet ? fmtCurrency(scaleVal(r.spendingNominal, r)) : '—'}</td>
+                        <td class="py-2.5 px-3 text-right">${r.socialSecurity > 0.5 ? fmtCurrency(scaleVal(r.socialSecurity, r)) : '—'}</td>
                         <td class="py-2.5 px-3 text-right text-blue-700">${r.pulledTaxable > 0.5 ? fmtCurrency(scaleVal(r.pulledTaxable, r)) : '—'}</td>
                         <td class="py-2.5 px-3 text-right text-emerald-700">${r.pulledRoth > 0.5 ? fmtCurrency(scaleVal(r.pulledRoth, r)) : '—'}</td>
                         <td class="py-2.5 px-3 text-right text-amber-700">${r.pulledDeferred > 0.5 ? fmtCurrency(scaleVal(r.pulledDeferred, r)) : '—'}</td>
@@ -1558,16 +1617,16 @@
         // =====================================================================
 
         const PROFILE_URL_FIELDS = [
-            'birthYear', 'filingStatus', 'annualSpending', 'expectedReturn', 'inflationRate',
+            'birthYear', 'filingStatus', 'annualSpending', 'socialSecurityMonthly', 'expectedReturn', 'inflationRate',
             'planToAge', 'stateTaxRate', 'withdrawalOrder', 'applyEarlyPenalty', 'displayMode'
         ];
-        const PROFILE_URL_NUMBERS = ['birthYear', 'annualSpending', 'expectedReturn', 'inflationRate', 'planToAge', 'stateTaxRate'];
+        const PROFILE_URL_NUMBERS = ['birthYear', 'annualSpending', 'socialSecurityMonthly', 'expectedReturn', 'inflationRate', 'planToAge', 'stateTaxRate'];
 
         function clearProfileUrlParameters(params) {
             for (const key of Array.from(params.keys())) {
                 if (key === 'profileVersion' || PROFILE_URL_FIELDS.includes(key) ||
                     key === 'taxableCount' || key === 'nonTaxableCount' ||
-                    /^(taxable|nonTaxable)\.\d+\.(id|name|balance|unrealizedGain|preset)$/.test(key)) {
+                    /^(taxable|nonTaxable)\.\d+\.(id|name|balance|unrealizedGain|preset|annualContribution)$/.test(key)) {
                     params.delete(key);
                 }
             }
@@ -1579,8 +1638,8 @@
             url.searchParams.set('profileVersion', '1');
             for (const field of PROFILE_URL_FIELDS) url.searchParams.set(field, String(state[field]));
             for (const [prefix, accounts, fields] of [
-                ['taxable', state.taxableAccounts, ['id', 'name', 'balance', 'unrealizedGain']],
-                ['nonTaxable', state.nonTaxableAccounts, ['id', 'name', 'preset', 'balance']]
+                ['taxable', state.taxableAccounts, ['id', 'name', 'balance', 'unrealizedGain', 'annualContribution']],
+                ['nonTaxable', state.nonTaxableAccounts, ['id', 'name', 'preset', 'balance', 'annualContribution']]
             ]) {
                 url.searchParams.set(`${prefix}Count`, String(accounts.length));
                 accounts.forEach((account, index) => {
@@ -1622,7 +1681,8 @@
             if (required('profileVersion') !== '1') throw new Error('Unsupported profile link version.');
             const profile = {};
             for (const field of PROFILE_URL_FIELDS) {
-                if (PROFILE_URL_NUMBERS.includes(field)) profile[field] = number(field);
+                if (field === 'socialSecurityMonthly' && !params.has(field)) profile[field] = 0;
+                else if (PROFILE_URL_NUMBERS.includes(field)) profile[field] = number(field);
                 else if (field === 'applyEarlyPenalty') {
                     const value = required(field);
                     if (value !== 'true' && value !== 'false') throw new Error('Invalid applyEarlyPenalty.');
@@ -1638,13 +1698,14 @@
                     const account = {};
                     for (const field of fields) {
                         const key = `${prefix}.${index}.${field}`;
-                        account[field] = field === 'balance' || field === 'unrealizedGain' ? number(key) : required(key);
+                        if (field === 'annualContribution' && !params.has(key)) account[field] = 0;
+                        else account[field] = field === 'balance' || field === 'unrealizedGain' || field === 'annualContribution' ? number(key) : required(key);
                     }
                     return account;
                 });
             };
-            profile.taxableAccounts = accounts('taxable', ['id', 'name', 'balance', 'unrealizedGain']);
-            profile.nonTaxableAccounts = accounts('nonTaxable', ['id', 'name', 'preset', 'balance']);
+            profile.taxableAccounts = accounts('taxable', ['id', 'name', 'balance', 'unrealizedGain', 'annualContribution']);
+            profile.nonTaxableAccounts = accounts('nonTaxable', ['id', 'name', 'preset', 'balance', 'annualContribution']);
             state = validateProfile({ version: 1, profile });
             return true;
         }
@@ -1666,9 +1727,9 @@
             if (!data || typeof data !== 'object' || data.version !== 1 || !data.profile || typeof data.profile !== 'object') {
                 throw new Error('Unsupported or invalid profile file.');
             }
-            const profile = data.profile;
+            const profile = { socialSecurityMonthly: 0, ...data.profile };
             const ranges = {
-                birthYear: [1930, 2008], annualSpending: [0, 10000000],
+                birthYear: [1930, 2008], annualSpending: [0, 10000000], socialSecurityMonthly: [0, 1000000],
                 expectedReturn: [0, 25], inflationRate: [0, 15],
                 planToAge: [60, 115], stateTaxRate: [0, 15]
             };
@@ -1687,10 +1748,11 @@
                 if (!Array.isArray(accounts)) throw new Error('Invalid accounts in profile.');
                 const ids = new Set();
                 return accounts.map((account) => {
+                    const annualContribution = account && account.annualContribution === undefined ? 0 : account && account.annualContribution;
                     if (!account || typeof account !== 'object' ||
                         typeof account.id !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(account.id) ||
                         ids.has(account.id) || typeof account.name !== 'string' ||
-                        !Number.isFinite(account.balance) ||
+                        !Number.isFinite(account.balance) || !Number.isFinite(annualContribution) || annualContribution < 0 ||
                         (taxable && !Number.isFinite(account.unrealizedGain)) ||
                         (!taxable && (typeof account.preset !== 'string' ||
                             !Object.prototype.hasOwnProperty.call(TAX_ADVANTAGED_PRESETS, account.preset)))) {
@@ -1698,13 +1760,13 @@
                     }
                     ids.add(account.id);
                     return taxable
-                        ? { id: account.id, name: account.name, balance: account.balance, unrealizedGain: account.unrealizedGain }
-                        : { id: account.id, name: account.name, preset: account.preset, balance: account.balance };
+                        ? { id: account.id, name: account.name, balance: account.balance, unrealizedGain: account.unrealizedGain, annualContribution }
+                        : { id: account.id, name: account.name, preset: account.preset, balance: account.balance, annualContribution };
                 });
             };
             return {
                 birthYear: profile.birthYear, filingStatus: profile.filingStatus,
-                annualSpending: profile.annualSpending, expectedReturn: profile.expectedReturn,
+                annualSpending: profile.annualSpending, socialSecurityMonthly: profile.socialSecurityMonthly, expectedReturn: profile.expectedReturn,
                 inflationRate: profile.inflationRate, planToAge: profile.planToAge,
                 stateTaxRate: profile.stateTaxRate, withdrawalOrder: profile.withdrawalOrder,
                 applyEarlyPenalty: profile.applyEarlyPenalty, displayMode: profile.displayMode,
@@ -1745,7 +1807,7 @@
             const scaleVal = (val, row) => Math.round(isReal ? val / row.inflationFactor : val);
 
             const headers = [
-                'Year', 'Age', 'Phase', 'Spending Target',
+                'Year', 'Age', 'Phase', 'Contributions', 'Spending Target', 'Social Security',
                 'Taxable Brokerage W/D', 'Tax-Free Roth W/D', 'Tax-Deferred W/D',
                 'Realized Gain/Loss', 'Total Taxes & Penalties', 'Effective Tax Rate (%)',
                 'Ending Taxable', 'Ending Roth', 'Ending Tax-Deferred', 'Ending Total Balance'
@@ -1757,7 +1819,9 @@
                     r.year,
                     r.age,
                     r.shortfall ? 'Shortfall' : r.phase,
+                    scaleVal(r.contributions, r),
                     scaleVal(r.spendingNominal, r),
+                    scaleVal(r.socialSecurity, r),
                     scaleVal(r.pulledTaxable, r),
                     scaleVal(r.pulledRoth, r),
                     scaleVal(r.pulledDeferred, r),
@@ -1803,6 +1867,7 @@
 
             bindNum('input-birth-year', 'birthYear', 1930, 2008);
             bindNum('input-spending', 'annualSpending', 0, 10000000);
+            bindNum('input-social-security', 'socialSecurityMonthly', 0, 1000000);
             bindNum('input-return', 'expectedReturn', 0, 25);
             bindNum('input-inflation', 'inflationRate', 0, 15);
             bindNum('input-plan-age', 'planToAge', 60, 115);
@@ -1829,7 +1894,8 @@
                     id: generateId('tx'),
                     name: `Brokerage Account #${state.taxableAccounts.length + 1}`,
                     balance: 50000,
-                    unrealizedGain: 10000
+                    unrealizedGain: 10000,
+                    annualContribution: 0
                 });
                 renderTaxableAccounts();
                 recalculateAndRender();
@@ -1842,7 +1908,8 @@
                     id: generateId('nt'),
                     name: 'Traditional 401(k)',
                     preset: 'trad_401k',
-                    balance: 50000
+                    balance: 50000,
+                    annualContribution: 0
                 });
                 renderNonTaxableAccounts();
                 recalculateAndRender();
@@ -1876,7 +1943,8 @@
                     return;
                 }
 
-                acc[field] = parseFloat(e.target.value) || 0;
+                const value = parseFloat(e.target.value);
+                acc[field] = Number.isFinite(value) ? (field === 'annualContribution' ? Math.max(0, value) : value) : 0;
 
                 // Update cost basis & gain badge in-place without losing input focus
                 const bal = Math.max(0, Number(acc.balance) || 0);
@@ -1944,8 +2012,9 @@
                     return;
                 }
 
-                if (field === 'balance') {
-                    acc.balance = Math.max(0, parseFloat(e.target.value) || 0);
+                if (field === 'balance' || field === 'annualContribution') {
+                    const value = parseFloat(e.target.value);
+                    acc[field] = Number.isFinite(value) ? Math.max(0, value) : 0;
                     recalculateAndRender();
                 }
             };
