@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retirement Readiness & Tax-Ordered Withdrawal Calculator</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Custom subtle scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Remove number input spinners for cleaner financial inputs */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- Toast Notification Container -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium border border-slate-700">
+            <span id="toast-icon" class="text-emerald-400">✓</span>
+            <span id="toast-message">Notification</span>
+        </div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Retirement Readiness Calculator</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">2026 IRS Tax-Ordered Withdrawal &amp; Earliest Retirement Solver</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 sm:gap-3">
+                <span class="hidden md:inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    Auto-Saved
+                </span>
+                <button id="btn-reset" type="button" class="text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition-colors cursor-pointer">
+                    Reset to Sample
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Two-Column Dashboard -->
+    <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- LEFT PANEL: INPUTS -->
+            <aside class="lg:col-span-4 xl:col-span-4 space-y-5">
+
+                <!-- 1. Profile & Goal -->
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs font-bold">1</span>
+                            Profile &amp; Goal
+                        </h2>
+                        <span id="badge-current-age" class="text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-full">
+                            Age 41 in 2026
+                        </span>
+                    </div>
+
+                    <div class="space-y-3.5">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="input-birth-year" class="block text-xs font-semibold text-slate-600 mb-1">Birth Year</label>
+                                <input type="number" id="input-birth-year" min="1930" max="2008" step="1"
+                                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                            </div>
+                            <div>
+                                <label for="input-filing-status" class="block text-xs font-semibold text-slate-600 mb-1">Tax Filing Status</label>
+                                <select id="input-filing-status"
+                                    class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm font-semibold text-slate-900 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                                    <option value="Single">Single</option>
+                                    <option value="MFJ">Married (MFJ)</option>
+                                    <option value="HoH">Head of Household</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="input-spending" class="block text-xs font-semibold text-slate-600 mb-1">
+                                Target Annual Spending Needed Today ($/yr, After-Tax)
+                            </label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">$</span>
+                                <input type="number" id="input-spending" min="0" step="1000"
+                                    class="w-full rounded-xl border border-slate-300 pl-7 pr-3 py-2 text-sm font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1">In 2026 dollars. Automatically adjusted for inflation each year.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. Taxable Brokerage -->
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs font-bold">2</span>
+                            Taxable Brokerage
+                        </h2>
+                        <button id="btn-add-taxable" type="button"
+                            class="text-xs font-semibold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                            + Add Brokerage
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-500 mb-3">Enter negative numbers for unrealized losses (e.g. -15000) to model tax-loss harvesting &amp; carryforwards.</p>
+                    <div id="taxable-accounts-list" class="space-y-3">
+                        <!-- Dynamic Taxable Account Cards -->
+                    </div>
+                </section>
+
+                <!-- 3. Tax-Advantaged (401k / IRA / Roth) -->
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs font-bold">3</span>
+                            Tax-Advantaged (401k / IRA / Roth)
+                        </h2>
+                        <button id="btn-add-nontaxable" type="button"
+                            class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                            + Add Account
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-500 mb-3 leading-relaxed">
+                        Add <strong>Traditional 401(k)</strong>, <strong>SEP IRA</strong>, and <strong>Traditional IRA</strong> as Tax-Deferred; add <strong>Roth 401(k)</strong>, <strong>Roth IRA</strong>, and <strong>Roth SEP IRA</strong> as Tax-Free (Roth).
+                    </p>
+                    <div id="nontaxable-accounts-list" class="space-y-3">
+                        <!-- Dynamic Tax-Advantaged Account Cards -->
+                    </div>
+                </section>
+
+                <!-- 4. Assumptions & Tax Strategy -->
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <button id="btn-toggle-assumptions" type="button" class="w-full flex items-center justify-between text-left cursor-pointer">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-xs font-bold">4</span>
+                            Assumptions &amp; Tax Strategy
+                        </h2>
+                        <svg id="icon-assumptions-chevron" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="18 15 12 9 6 15"></polyline>
+                        </svg>
+                    </button>
+
+                    <div id="assumptions-body" class="mt-4 space-y-3">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="input-return" class="block text-xs font-semibold text-slate-600 mb-1">Expected Return (%)</label>
+                                <input type="number" id="input-return" min="0" max="25" step="0.1"
+                                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                            </div>
+                            <div>
+                                <label for="input-inflation" class="block text-xs font-semibold text-slate-600 mb-1">Inflation Rate (%)</label>
+                                <input type="number" id="input-inflation" min="0" max="15" step="0.1"
+                                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+                            <span class="text-slate-600 font-medium">Implied Real Return (after inflation):</span>
+                            <span id="display-real-return" class="font-bold text-indigo-700">4.39%</span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="input-plan-age" class="block text-xs font-semibold text-slate-600 mb-1">Plan-To Age</label>
+                                <input type="number" id="input-plan-age" min="60" max="115" step="1"
+                                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                            </div>
+                            <div>
+                                <label for="input-state-tax" class="block text-xs font-semibold text-slate-600 mb-1">State Income Tax (%)</label>
+                                <input type="number" id="input-state-tax" min="0" max="15" step="0.1"
+                                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="input-withdrawal-order" class="block text-xs font-semibold text-slate-600 mb-1">Least-Taxed Withdrawal Order</label>
+                            <select id="input-withdrawal-order"
+                                class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-semibold text-slate-900 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                                <option value="bridge">Tax-Minimized Bridge (Taxable Loss → Taxable Gain → Tax-Free Roth → Tax-Deferred)</option>
+                                <option value="strict">Strict Lowest Tax Today (Taxable Loss → Tax-Free Roth → Taxable Gain → Tax-Deferred)</option>
+                            </select>
+                        </div>
+
+                        <label class="flex items-start gap-2.5 pt-1 cursor-pointer select-none">
+                            <input type="checkbox" id="input-early-penalty" class="mt-0.5 w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500">
+                            <span class="text-xs text-slate-700 leading-snug">
+                                <strong class="font-semibold text-slate-900">Apply 10% Early Withdrawal Penalty</strong> on Tax-Deferred (401k / SEP / Trad IRA) withdrawals before age 59.5.
+                            </span>
+                        </label>
+                    </div>
+                </section>
+
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800">Save &amp; Load Profile</h2>
+                    <p class="text-xs text-slate-500 mt-2">Save your inputs to a JSON file or copy the address-bar link, which updates as you edit. Loading a profile replaces your current inputs. Files and links contain financial details; keep them private. Links may be stored in browser history or server logs.</p>
+                    <div class="flex flex-wrap gap-2 mt-3">
+                        <button id="btn-export-profile" type="button" class="text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-2 rounded-lg transition cursor-pointer">Export Profile</button>
+                        <button id="btn-import-profile" type="button" class="text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 px-3 py-2 rounded-lg transition cursor-pointer">Load Profile</button>
+                        <button id="btn-create-profile-link" type="button" class="text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-2 rounded-lg transition cursor-pointer">Show Profile Link</button>
+                        <input id="input-import-profile" type="file" accept=".json,application/json" class="hidden" aria-label="Select profile JSON file">
+                    </div>
+                    <div id="profile-link-container" class="hidden mt-3">
+                        <label for="profile-link" class="block text-xs font-semibold text-slate-600 mb-1">Copy this link to save or share your profile</label>
+                        <input id="profile-link" type="text" readonly class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs text-slate-900">
+                    </div>
+                </section>
+
+            </aside>
+
+            <!-- RIGHT PANEL: RESULTS, CHARTS & TABLE -->
+            <div class="lg:col-span-8 xl:col-span-8 space-y-6">
+
+                <!-- Hero Summary Cards -->
+                <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <!-- KPI 1: Earliest Retirement Year & Age -->
+                    <div id="kpi-retire-card" class="bg-slate-900 text-white rounded-2xl p-5 shadow-md border border-slate-800 flex flex-col justify-between">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Earliest Retirement</span>
+                            <span id="kpi-years-away" class="text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full whitespace-nowrap">--</span>
+                        </div>
+                        <div class="mt-3">
+                            <div id="kpi-retire-year" class="text-3xl font-extrabold tracking-tight text-white">--</div>
+                            <div id="kpi-retire-age" class="text-sm font-medium text-indigo-300 mt-0.5">--</div>
+                        </div>
+                        <div id="kpi-retire-note" class="mt-3 pt-2.5 border-t border-slate-800 text-[11px] text-slate-400">
+                            Calculating...
+                        </div>
+                    </div>
+
+                    <!-- KPI 2: Projected Portfolio at Retirement -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Portfolio at Retirement</span>
+                        <div class="mt-3">
+                            <div id="kpi-portfolio-real" class="text-2xl font-extrabold text-slate-900">--</div>
+                            <div class="text-xs font-medium text-emerald-600 mt-0.5">Today's Dollars (Real)</div>
+                        </div>
+                        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+                            <span class="text-slate-500">Future $:</span>
+                            <span id="kpi-portfolio-nominal" class="font-bold text-slate-700">--</span>
+                        </div>
+                    </div>
+
+                    <!-- KPI 3: First-Year Retirement Spending -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">1st-Yr Spending Need</span>
+                        <div class="mt-3">
+                            <div id="kpi-spending-nominal" class="text-2xl font-extrabold text-slate-900">--</div>
+                            <div class="text-xs font-medium text-indigo-600 mt-0.5">Future Dollars (Inflated)</div>
+                        </div>
+                        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+                            <span class="text-slate-500">Today's $:</span>
+                            <span id="kpi-spending-real" class="font-bold text-slate-700">--</span>
+                        </div>
+                    </div>
+
+                    <!-- KPI 4: Effective Tax Rate & Lifetime Taxes -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Avg Retirement Tax Rate</span>
+                        <div class="mt-3">
+                            <div id="kpi-tax-rate" class="text-2xl font-extrabold text-slate-900">--</div>
+                            <div class="text-xs font-medium text-rose-600 mt-0.5">Effective Fed + State + Pen.</div>
+                        </div>
+                        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+                            <span class="text-slate-500">Lifetime Tax (Real):</span>
+                            <span id="kpi-lifetime-tax" class="font-bold text-slate-700">--</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Global Dollar Mode Toggle Banner -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2 text-xs text-slate-600">
+                        <span class="font-semibold text-slate-800">Display Mode:</span>
+                        <span>Toggle charts and simulation table between inflation-adjusted Today's Dollars (2026) and Future Dollars.</span>
+                    </div>
+                    <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                        <button id="btn-mode-real" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-indigo-700 shadow-sm">
+                            Today's Dollars (Real)
+                        </button>
+                        <button id="btn-mode-nominal" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900">
+                            Future Dollars (Nominal)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Chart 1: Portfolio Trajectory by Tax Bucket -->
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Portfolio Trajectory by Tax Bucket</h3>
+                            <p class="text-xs text-slate-500">Stacked balances from current age through plan-to age. Dashed line marks target retirement.</p>
+                        </div>
+                        <span id="chart1-badge" class="text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">Today's Dollars</span>
+                    </div>
+                    <div class="relative h-72 sm:h-80 w-full">
+                        <canvas id="chart-portfolio"></canvas>
+                    </div>
+                </section>
+
+                <!-- Chart 2: Annual Retirement Withdrawals & Tax Breakdown -->
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Annual Retirement Withdrawals &amp; Tax Breakdown</h3>
+                            <p class="text-xs text-slate-500">Gross withdrawals pulled in least-taxed order alongside total taxes &amp; penalties paid each year.</p>
+                        </div>
+                        <span id="chart2-badge" class="text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">Today's Dollars</span>
+                    </div>
+                    <div class="relative h-72 sm:h-80 w-full">
+                        <canvas id="chart-withdrawals"></canvas>
+                    </div>
+                </section>
+
+                <!-- Year-by-Year Simulation Table -->
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Year-by-Year Simulation</h3>
+                            <p class="text-xs text-slate-500">Detailed annual cash flows, realized capital gains/losses, taxes, and ending portfolio value.</p>
+                        </div>
+                        <button id="btn-export-csv" type="button"
+                            class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-2 rounded-xl transition cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            Export CSV
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto max-h-[480px]">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-50 sticky top-0 z-10 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                                <tr>
+                                    <th class="py-3 px-4 whitespace-nowrap">Year</th>
+                                    <th class="py-3 px-3 whitespace-nowrap">Age</th>
+                                    <th class="py-3 px-3 whitespace-nowrap">Phase</th>
+                                    <th class="py-3 px-3 whitespace-nowrap text-right">Spending Target</th>
+                                    <th class="py-3 px-3 whitespace-nowrap text-right text-blue-700">Taxable W/D</th>
+                                    <th class="py-3 px-3 whitespace-nowrap text-right text-emerald-700">Tax-Free (Roth)</th>
+                                    <th class="py-3 px-3 whitespace-nowrap text-right text-amber-700">Tax-Deferred</th>
+                                    <th class="py-3 px-3 whitespace-nowrap text-right">Realized G/L</th>
+                                    <th class="py-3 px-3 whitespace-nowrap text-right text-rose-700">Taxes &amp; Pen.</th>
+                                    <th class="py-3 px-3 whitespace-nowrap text-right">Eff. Tax %</th>
+                                    <th class="py-3 px-4 whitespace-nowrap text-right">Ending Balance</th>
+                                </tr>
+                            </thead>
+                            <tbody id="simulation-table-body" class="divide-y divide-slate-100 text-xs font-medium text-slate-700">
+                                <!-- Dynamic Rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        /**
+         * ============================================================================
+         * RETIREMENT READINESS & TAX-ORDERED WITHDRAWAL CALCULATOR ENGINE
+         * ============================================================================
+         * Current Year: 2026
+         * Tax Engine: 2026 IRS Ordinary & LTCG Brackets (inflation-indexed annually)
+         */
+
+        const CURRENT_YEAR = 2026;
+        const STORAGE_KEY = 'retirement_tax_calc_v3';
+
+        // 2026 IRS Tax Brackets & Standard Deductions (Inflation-Indexed Annually)
+        const IRS_2026 = {
+            STANDARD_DEDUCTION: {
+                Single: 16100,
+                MFJ: 32200,
+                HoH: 24150
+            },
+            ORDINARY_BRACKETS: {
+                Single: [
+                    { limit: 12400, rate: 0.10 },
+                    { limit: 50400, rate: 0.12 },
+                    { limit: 105700, rate: 0.22 },
+                    { limit: 201775, rate: 0.24 },
+                    { limit: 256225, rate: 0.32 },
+                    { limit: 640600, rate: 0.35 },
+                    { limit: Infinity, rate: 0.37 }
+                ],
+                MFJ: [
+                    { limit: 24800, rate: 0.10 },
+                    { limit: 100800, rate: 0.12 },
+                    { limit: 211400, rate: 0.22 },
+                    { limit: 403550, rate: 0.24 },
+                    { limit: 512450, rate: 0.32 },
+                    { limit: 768700, rate: 0.35 },
+                    { limit: Infinity, rate: 0.37 }
+                ],
+                HoH: [
+                    { limit: 17700, rate: 0.10 },
+                    { limit: 67450, rate: 0.12 },
+                    { limit: 105700, rate: 0.22 },
+                    { limit: 201750, rate: 0.24 },
+                    { limit: 256200, rate: 0.32 },
+                    { limit: 640600, rate: 0.35 },
+                    { limit: Infinity, rate: 0.37 }
+                ]
+            },
+            LTCG_BRACKETS: {
+                Single: [
+                    { limit: 49450, rate: 0.00 },
+                    { limit: 545500, rate: 0.15 },
+                    { limit: Infinity, rate: 0.20 }
+                ],
+                MFJ: [
+                    { limit: 98900, rate: 0.00 },
+                    { limit: 613700, rate: 0.15 },
+                    { limit: Infinity, rate: 0.20 }
+                ],
+                HoH: [
+                    { limit: 66200, rate: 0.00 },
+                    { limit: 579600, rate: 0.15 },
+                    { limit: Infinity, rate: 0.20 }
+                ]
+            }
+        };
+
+        // Account Presets for Tax-Advantaged (401k / IRA / Roth)
+        const TAX_ADVANTAGED_PRESETS = {
+            trad_401k: { label: 'Traditional 401(k)', taxType: 'deferred' },
+            sep_ira:   { label: 'Traditional SEP IRA', taxType: 'deferred' },
+            trad_ira:  { label: 'Traditional IRA', taxType: 'deferred' },
+            plan_403b: { label: '403(b) / 457(b)', taxType: 'deferred' },
+            roth_ira:  { label: 'Roth IRA', taxType: 'roth' },
+            roth_401k: { label: 'Roth 401(k)', taxType: 'roth' },
+            roth_sep:  { label: 'Roth SEP IRA', taxType: 'roth' },
+            hsa:       { label: 'HSA (Tax-Free)', taxType: 'roth' }
+        };
+
+        // Default Sample State
+        function getDefaultState() {
+            return {
+                birthYear: 1985,
+                filingStatus: 'MFJ',
+                annualSpending: 75000,
+                expectedReturn: 7.0,
+                inflationRate: 2.5,
+                planToAge: 90,
+                stateTaxRate: 4.0,
+                withdrawalOrder: 'bridge',
+                applyEarlyPenalty: true,
+                displayMode: 'real', // 'real' | 'nominal'
+                taxableAccounts: [
+                    { id: 'tx_1', name: 'Joint Brokerage (Index ETFs)', balance: 180000, unrealizedGain: 55000 },
+                    { id: 'tx_2', name: 'Individual Brokerage (Loss Lot)', balance: 45000, unrealizedGain: -12000 }
+                ],
+                nonTaxableAccounts: [
+                    { id: 'nt_1', name: 'Employer 401(k)', preset: 'trad_401k', balance: 320000 },
+                    { id: 'nt_2', name: 'Consulting SEP IRA', preset: 'sep_ira', balance: 110000 },
+                    { id: 'nt_3', name: 'Personal Roth IRA', preset: 'roth_ira', balance: 95000 }
+                ]
+            };
+        }
+
+        let state = loadState();
+        let lastSimulation = null;
+        let portfolioChart = null;
+        let withdrawalChart = null;
+        let toastTimer = null;
+        let profileLinkActive = true;
+
+        // =====================================================================
+        // STORAGE & TOAST HELPERS
+        // =====================================================================
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return getDefaultState();
+                const parsed = JSON.parse(raw);
+                const def = getDefaultState();
+                return {
+                    ...def,
+                    ...parsed,
+                    taxableAccounts: Array.isArray(parsed.taxableAccounts) ? parsed.taxableAccounts : def.taxableAccounts,
+                    nonTaxableAccounts: Array.isArray(parsed.nonTaxableAccounts) ? parsed.nonTaxableAccounts : def.nonTaxableAccounts
+                };
+            } catch (e) {
+                return getDefaultState();
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                // Ignore storage quota or iframe restrictions
+            }
+            if (profileLinkActive) updateProfileLink();
+        }
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const msg = document.getElementById('toast-message');
+            const icon = document.getElementById('toast-icon');
+            if (!toast || !msg || !icon) return;
+
+            msg.textContent = message;
+            icon.textContent = isError ? '!' : '✓';
+            icon.className = isError ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold';
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 2600);
+        }
+
+        // =====================================================================
+        // FORMATTING HELPERS
+        // =====================================================================
+
+        function fmtCurrency(val, compact = false) {
+            if (!isFinite(val)) return '$0';
+            const abs = Math.abs(val);
+            const sign = val < 0 ? '-' : '';
+            if (compact) {
+                if (abs >= 1e6) return sign + '$' + (abs / 1e6).toFixed(2) + 'M';
+                if (abs >= 1e3) return sign + '$' + (abs / 1e3).toFixed(0) + 'k';
+            }
+            return sign + '$' + Math.round(abs).toLocaleString('en-US');
+        }
+
+        function fmtPercent(val, decimals = 1) {
+            if (!isFinite(val)) return '0.0%';
+            return val.toFixed(decimals) + '%';
+        }
+
+        function generateId(prefix) {
+            return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+        }
+
+        function getPresetTaxType(presetKey) {
+            const p = TAX_ADVANTAGED_PRESETS[presetKey];
+            return p ? p.taxType : 'deferred';
+        }
+
+        // =====================================================================
+        // TAX ENGINE (2026 IRS INFLATION-INDEXED)
+        // =====================================================================
+
+        function computeAnnualTaxes({
+            ordinaryIncome,
+            realizedCapGainLoss,
+            lossCarryforwardIn,
+            filingStatus,
+            inflationFactor,
+            stateTaxRate,
+            earlyPenaltyAmount
+        }) {
+            const status = IRS_2026.STANDARD_DEDUCTION[filingStatus] ? filingStatus : 'Single';
+            const stdDed = IRS_2026.STANDARD_DEDUCTION[status] * inflationFactor;
+
+            // Net capital gain/loss including prior carryforward (carryforward is stored as positive number representing available loss)
+            const netCap = realizedCapGainLoss - lossCarryforwardIn;
+            let taxableCapGain = 0;
+            let ordinaryLossOffset = 0;
+            let lossCarryforwardOut = 0;
+
+            if (netCap >= 0) {
+                taxableCapGain = netCap;
+            } else {
+                const totalLoss = -netCap;
+                // IRS $3,000 ordinary income deduction cap for net capital losses
+                ordinaryLossOffset = Math.min(3000, totalLoss);
+                lossCarryforwardOut = totalLoss - ordinaryLossOffset;
+            }
+
+            const adjustedOrdinary = Math.max(0, ordinaryIncome - ordinaryLossOffset);
+            const taxableOrdinary = Math.max(0, adjustedOrdinary - stdDed);
+            // Unused standard deduction can offset capital gains
+            const unusedStdDed = Math.max(0, stdDed - adjustedOrdinary);
+            const taxableLTCG = Math.max(0, taxableCapGain - unusedStdDed);
+
+            // 1. Federal Ordinary Income Tax
+            let fedOrdTax = 0;
+            let prevLimit = 0;
+            const ordBrackets = IRS_2026.ORDINARY_BRACKETS[status];
+            for (const b of ordBrackets) {
+                const limit = b.limit === Infinity ? Infinity : b.limit * inflationFactor;
+                if (taxableOrdinary > prevLimit) {
+                    const slice = Math.min(taxableOrdinary, limit) - prevLimit;
+                    fedOrdTax += slice * b.rate;
+                    prevLimit = limit;
+                } else {
+                    break;
+                }
+            }
+
+            // 2. Federal Long-Term Capital Gains Tax (stacked on top of taxable ordinary income)
+            let fedLtcgTax = 0;
+            if (taxableLTCG > 0) {
+                const ltcgBrackets = IRS_2026.LTCG_BRACKETS[status];
+                let stackStart = taxableOrdinary;
+                const stackEnd = taxableOrdinary + taxableLTCG;
+                let prevLtcgLimit = 0;
+
+                for (const b of ltcgBrackets) {
+                    const limit = b.limit === Infinity ? Infinity : b.limit * inflationFactor;
+                    const bandLow = Math.max(stackStart, prevLtcgLimit);
+                    const bandHigh = Math.min(stackEnd, limit);
+                    if (bandHigh > bandLow) {
+                        fedLtcgTax += (bandHigh - bandLow) * b.rate;
+                    }
+                    prevLtcgLimit = limit;
+                    if (stackEnd <= limit) break;
+                }
+            }
+
+            // 3. State Income Tax (flat rate applied to taxable ordinary + net capital gains)
+            const stateTaxable = Math.max(0, adjustedOrdinary + taxableCapGain);
+            const stateTax = stateTaxable * (Math.max(0, stateTaxRate) / 100);
+
+            const totalTax = fedOrdTax + fedLtcgTax + stateTax + earlyPenaltyAmount;
+
+            return {
+                totalTax,
+                fedOrdTax,
+                fedLtcgTax,
+                stateTax,
+                earlyPenaltyAmount,
+                lossCarryforwardOut
+            };
+        }
+
+        // =====================================================================
+        // TAX-ORDERED WITHDRAWAL SOLVER FOR A SINGLE RETIREMENT YEAR
+        // =====================================================================
+
+        function cloneLots(lots) {
+            return lots.map(l => ({ balance: l.balance, basis: l.basis }));
+        }
+
+        /**
+         * Simulates pulling a specified gross dollar amount across ordered buckets.
+         * Taxable lots are pulled in order of lowest gain ratio first (losses first).
+         */
+        function evaluateGrossWithdrawal({
+            grossTarget,
+            taxableLots,
+            rothBalance,
+            deferredBalance,
+            withdrawalOrder,
+            age,
+            lossCarryforwardIn,
+            filingStatus,
+            inflationFactor,
+            stateTaxRate,
+            applyEarlyPenalty
+        }) {
+            const lots = cloneLots(taxableLots);
+            let roth = rothBalance;
+            let deferred = deferredBalance;
+            let remaining = grossTarget;
+
+            let pulledTaxable = 0;
+            let pulledRoth = 0;
+            let pulledDeferred = 0;
+            let realizedGainLoss = 0;
+
+            // Helper to pull from taxable lots matching a filter (loss lots vs gain lots)
+            const pullFromTaxable = (onlyLosses) => {
+                // Sort by gain ratio ascending so largest losses / smallest gains go first
+                const indexed = lots
+                    .map((l, idx) => ({
+                        idx,
+                        balance: l.balance,
+                        basis: l.basis,
+                        gainRatio: l.balance > 0 ? (l.balance - l.basis) / l.balance : 0
+                    }))
+                    .filter(item => item.balance > 0.01 && (onlyLosses ? item.gainRatio < 0 : item.gainRatio >= 0))
+                    .sort((a, b) => a.gainRatio - b.gainRatio);
+
+                for (const item of indexed) {
+                    if (remaining <= 0.01) break;
+                    const lot = lots[item.idx];
+                    const take = Math.min(remaining, lot.balance);
+                    const fraction = take / lot.balance;
+                    const basisUsed = lot.basis * fraction;
+                    const gainOrLoss = take - basisUsed;
+
+                    lot.balance -= take;
+                    lot.basis -= basisUsed;
+                    pulledTaxable += take;
+                    realizedGainLoss += gainOrLoss;
+                    remaining -= take;
+                }
+            };
+
+            const pullFromRoth = () => {
+                if (remaining <= 0.01 || roth <= 0.01) return;
+                const take = Math.min(remaining, roth);
+                roth -= take;
+                pulledRoth += take;
+                remaining -= take;
+            };
+
+            const pullFromDeferred = () => {
+                if (remaining <= 0.01 || deferred <= 0.01) return;
+                const take = Math.min(remaining, deferred);
+                deferred -= take;
+                pulledDeferred += take;
+                remaining -= take;
+            };
+
+            // Execute selected least-taxed order
+            if (withdrawalOrder === 'strict') {
+                // Strict Lowest Tax Today: Taxable Loss -> Tax-Free Roth -> Taxable Gain -> Tax-Deferred
+                pullFromTaxable(true);
+                pullFromRoth();
+                pullFromTaxable(false);
+                pullFromDeferred();
+            } else {
+                // Tax-Minimized Bridge: Taxable Loss -> Taxable Gain -> Tax-Free Roth -> Tax-Deferred
+                pullFromTaxable(true);
+                pullFromTaxable(false);
+                pullFromRoth();
+                pullFromDeferred();
+            }
+
+            const totalPulled = pulledTaxable + pulledRoth + pulledDeferred;
+            const earlyPenaltyAmount = (applyEarlyPenalty && age < 60 && pulledDeferred > 0)
+                ? pulledDeferred * 0.10
+                : 0;
+
+            const taxResult = computeAnnualTaxes({
+                ordinaryIncome: pulledDeferred,
+                realizedCapGainLoss: realizedGainLoss,
+                lossCarryforwardIn,
+                filingStatus,
+                inflationFactor,
+                stateTaxRate,
+                earlyPenaltyAmount
+            });
+
+            const netCash = totalPulled - taxResult.totalTax;
+
+            return {
+                totalPulled,
+                pulledTaxable,
+                pulledRoth,
+                pulledDeferred,
+                realizedGainLoss,
+                taxResult,
+                netCash,
+                nextLots: lots,
+                nextRoth: roth,
+                nextDeferred: deferred
+            };
+        }
+
+        /**
+         * Uses binary search to find the exact gross withdrawal required to meet
+         * the after-tax spending target for a single retirement year.
+         */
+        function solveYearWithdrawal(params) {
+            const {
+                targetSpending,
+                taxableLots,
+                rothBalance,
+                deferredBalance
+            } = params;
+
+            const totalAvailable = taxableLots.reduce((s, l) => s + l.balance, 0) + rothBalance + deferredBalance;
+
+            if (targetSpending <= 0.01) {
+                return {
+                    ...evaluateGrossWithdrawal({ ...params, grossTarget: 0 }),
+                    shortfall: false
+                };
+            }
+
+            if (totalAvailable <= 0.01) {
+                return {
+                    ...evaluateGrossWithdrawal({ ...params, grossTarget: 0 }),
+                    shortfall: true
+                };
+            }
+
+            // Check maximum possible net cash if we liquidate everything
+            const maxEval = evaluateGrossWithdrawal({ ...params, grossTarget: totalAvailable });
+            if (maxEval.netCash < targetSpending - 1) {
+                return {
+                    ...maxEval,
+                    shortfall: true
+                };
+            }
+
+            // Binary search for exact gross withdrawal yielding netCash == targetSpending
+            let low = Math.min(targetSpending, totalAvailable);
+            let high = totalAvailable;
+            let best = maxEval;
+
+            for (let iter = 0; iter < 32; iter++) {
+                const mid = (low + high) / 2;
+                const evalMid = evaluateGrossWithdrawal({ ...params, grossTarget: mid });
+                if (evalMid.netCash >= targetSpending) {
+                    best = evalMid;
+                    high = mid;
+                } else {
+                    low = mid;
+                }
+                if (high - low < 0.5) break;
+            }
+
+            return {
+                ...best,
+                shortfall: false
+            };
+        }
+
+        // =====================================================================
+        // FULL MULTI-YEAR SIMULATION & EARLIEST RETIREMENT SOLVER
+        // =====================================================================
+
+        function runSimulation(cfg, retireYear) {
+            const currentAge = CURRENT_YEAR - cfg.birthYear;
+            const endYear = cfg.birthYear + cfg.planToAge;
+            const nominalReturn = (cfg.expectedReturn || 0) / 100;
+            const inflation = (cfg.inflationRate || 0) / 100;
+
+            // Build initial buckets
+            let taxableLots = cfg.taxableAccounts.map(acc => {
+                const bal = Math.max(0, Number(acc.balance) || 0);
+                const gain = Number(acc.unrealizedGain) || 0;
+                // Cost basis = balance - unrealized gain (clamped >= 0)
+                const basis = Math.max(0, bal - gain);
+                return { balance: bal, basis };
+            });
+
+            let rothBalance = 0;
+            let deferredBalance = 0;
+            for (const acc of cfg.nonTaxableAccounts) {
+                const bal = Math.max(0, Number(acc.balance) || 0);
+                if (getPresetTaxType(acc.preset) === 'roth') {
+                    rothBalance += bal;
+                } else {
+                    deferredBalance += bal;
+                }
+            }
+
+            let lossCarryforward = 0;
+            let survived = true;
+            const rows = [];
+
+            let portfolioAtRetireNominal = 0;
+            let portfolioAtRetireReal = 0;
+            let firstYrSpendingNominal = 0;
+            let totalRetireGrossNominal = 0;
+            let totalRetireTaxNominal = 0;
+            let totalRetireTaxReal = 0;
+
+            for (let year = CURRENT_YEAR; year <= endYear; year++) {
+                const age = year - cfg.birthYear;
+                const yrsFromNow = year - CURRENT_YEAR;
+                const inflationFactor = Math.pow(1 + inflation, yrsFromNow);
+                const isRetired = year >= retireYear;
+
+                // Record starting portfolio at the moment of retirement
+                if (year === retireYear) {
+                    const startBal = taxableLots.reduce((s, l) => s + l.balance, 0) + rothBalance + deferredBalance;
+                    portfolioAtRetireNominal = startBal;
+                    portfolioAtRetireReal = startBal / inflationFactor;
+                    firstYrSpendingNominal = cfg.annualSpending * inflationFactor;
+                }
+
+                let spendingNominal = 0;
+                let pulledTaxable = 0;
+                let pulledRoth = 0;
+                let pulledDeferred = 0;
+                let realizedGainLoss = 0;
+                let totalTax = 0;
+                let totalGross = 0;
+                let shortfall = false;
+
+                if (isRetired) {
+                    spendingNominal = cfg.annualSpending * inflationFactor;
+                    const res = solveYearWithdrawal({
+                        targetSpending: spendingNominal,
+                        taxableLots,
+                        rothBalance,
+                        deferredBalance,
+                        withdrawalOrder: cfg.withdrawalOrder,
+                        age,
+                        lossCarryforwardIn: lossCarryforward,
+                        filingStatus: cfg.filingStatus,
+                        inflationFactor,
+                        stateTaxRate: cfg.stateTaxRate,
+                        applyEarlyPenalty: cfg.applyEarlyPenalty
+                    });
+
+                    taxableLots = res.nextLots;
+                    rothBalance = res.nextRoth;
+                    deferredBalance = res.nextDeferred;
+                    pulledTaxable = res.pulledTaxable;
+                    pulledRoth = res.pulledRoth;
+                    pulledDeferred = res.pulledDeferred;
+                    realizedGainLoss = res.realizedGainLoss;
+                    totalTax = res.taxResult.totalTax;
+                    totalGross = res.totalPulled;
+                    lossCarryforward = res.taxResult.lossCarryforwardOut;
+                    shortfall = res.shortfall;
+
+                    if (shortfall) survived = false;
+
+                    totalRetireGrossNominal += totalGross;
+                    totalRetireTaxNominal += totalTax;
+                    totalRetireTaxReal += totalTax / inflationFactor;
+                }
+
+                // Apply investment growth to remaining balances at year-end
+                for (const lot of taxableLots) {
+                    lot.balance *= (1 + nominalReturn);
+                    // Cost basis does not grow with unrealized market appreciation
+                }
+                rothBalance *= (1 + nominalReturn);
+                deferredBalance *= (1 + nominalReturn);
+
+                const endTaxable = taxableLots.reduce((s, l) => s + l.balance, 0);
+                const endTotal = endTaxable + rothBalance + deferredBalance;
+
+                rows.push({
+                    year,
+                    age,
+                    phase: isRetired ? 'Retirement' : 'Accumulation',
+                    inflationFactor,
+                    spendingNominal,
+                    pulledTaxable,
+                    pulledRoth,
+                    pulledDeferred,
+                    totalGross,
+                    realizedGainLoss,
+                    totalTax,
+                    effTaxRate: totalGross > 0 ? (totalTax / totalGross) * 100 : 0,
+                    endTaxable,
+                    endRoth: rothBalance,
+                    endDeferred: deferredBalance,
+                    endTotal,
+                    shortfall
+                });
+            }
+
+            const avgEffTaxRate = totalRetireGrossNominal > 0
+                ? (totalRetireTaxNominal / totalRetireGrossNominal) * 100
+                : 0;
+
+            return {
+                retireYear,
+                retireAge: retireYear - cfg.birthYear,
+                survived,
+                rows,
+                portfolioAtRetireNominal,
+                portfolioAtRetireReal,
+                firstYrSpendingNominal,
+                avgEffTaxRate,
+                totalRetireTaxReal,
+                totalRetireTaxNominal
+            };
+        }
+
+        function findEarliestRetirement(cfg) {
+            const endYear = cfg.birthYear + cfg.planToAge;
+            if (endYear < CURRENT_YEAR) {
+                return { achievable: false, sim: runSimulation(cfg, CURRENT_YEAR) };
+            }
+
+            for (let candYear = CURRENT_YEAR; candYear <= endYear; candYear++) {
+                const sim = runSimulation(cfg, candYear);
+                if (sim.survived) {
+                    return { achievable: true, sim };
+                }
+            }
+
+            // If never achievable by planToAge, return simulation retiring at planToAge
+            return { achievable: false, sim: runSimulation(cfg, endYear) };
+        }
+
+        // =====================================================================
+        // UI RENDERING: DYNAMIC ACCOUNT CARDS
+        // =====================================================================
+
+        function renderTaxableAccounts() {
+            const container = document.getElementById('taxable-accounts-list');
+            if (!container) return;
+
+            if (state.taxableAccounts.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-5 px-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-500">
+                        No taxable brokerage accounts added yet. Click <strong>+ Add Brokerage</strong> above to include one.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = state.taxableAccounts.map((acc) => {
+                const bal = Math.max(0, Number(acc.balance) || 0);
+                const gain = Number(acc.unrealizedGain) || 0;
+                const basis = Math.max(0, bal - gain);
+                const gainPct = bal > 0 ? (gain / bal) * 100 : 0;
+
+                let badgeClass = 'bg-slate-100 text-slate-600';
+                let badgeText = '0.0% Gain';
+                if (gain > 0) {
+                    badgeClass = 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+                    badgeText = `+${gainPct.toFixed(1)}% Gain`;
+                } else if (gain < 0) {
+                    badgeClass = 'bg-rose-50 text-rose-700 border border-rose-200';
+                    badgeText = `${gainPct.toFixed(1)}% Loss`;
+                }
+
+                return `
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5" data-taxable-id="${acc.id}">
+                        <div class="flex items-center justify-between gap-2">
+                            <input type="text" value="${escapeHtml(acc.name)}" placeholder="Account Name"
+                                data-field="name"
+                                class="taxable-input w-full bg-white rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none">
+                            <button type="button" data-remove-taxable="${acc.id}" title="Remove Account"
+                                class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition cursor-pointer shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-500 mb-1">Current Balance ($)</label>
+                                <input type="number" value="${acc.balance}" min="0" step="1000" data-field="balance"
+                                    class="taxable-input w-full bg-white rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-500 mb-1">Unrealized Gain / Loss ($)</label>
+                                <input type="number" value="${acc.unrealizedGain}" step="1000" data-field="unrealizedGain"
+                                    class="taxable-input w-full bg-white rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none">
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between pt-1 text-[11px]">
+                            <span class="text-slate-500">Est. Cost Basis: <strong class="basis-display text-slate-700">${fmtCurrency(basis)}</strong></span>
+                            <span class="gain-badge px-2 py-0.5 rounded-full font-semibold ${badgeClass}">${badgeText}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderNonTaxableAccounts() {
+            const container = document.getElementById('nontaxable-accounts-list');
+            if (!container) return;
+
+            if (state.nonTaxableAccounts.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-5 px-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-500">
+                        No tax-advantaged accounts added yet. Click <strong>+ Add Account</strong> above to include a 401(k), SEP IRA, or Roth IRA.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = state.nonTaxableAccounts.map((acc) => {
+                const taxType = getPresetTaxType(acc.preset);
+                const isRoth = taxType === 'roth';
+                const badgeClass = isRoth
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-amber-50 text-amber-700 border border-amber-200';
+                const badgeLabel = isRoth ? 'Tax-Free (Roth)' : 'Tax-Deferred (Pre-Tax)';
+
+                return `
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5" data-nontaxable-id="${acc.id}">
+                        <div class="flex items-center justify-between gap-2">
+                            <input type="text" value="${escapeHtml(acc.name)}" placeholder="Account Name"
+                                data-field="name"
+                                class="nontaxable-input w-full bg-white rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none">
+                            <button type="button" data-remove-nontaxable="${acc.id}" title="Remove Account"
+                                class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition cursor-pointer shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-500 mb-1">Account Type</label>
+                                <select data-field="preset"
+                                    class="nontaxable-input w-full bg-white rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-semibold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none">
+                                    <optgroup label="Tax-Deferred (Pre-Tax)">
+                                        <option value="trad_401k" ${acc.preset === 'trad_401k' ? 'selected' : ''}>Traditional 401(k)</option>
+                                        <option value="sep_ira" ${acc.preset === 'sep_ira' ? 'selected' : ''}>Traditional SEP IRA</option>
+                                        <option value="trad_ira" ${acc.preset === 'trad_ira' ? 'selected' : ''}>Traditional IRA</option>
+                                        <option value="plan_403b" ${acc.preset === 'plan_403b' ? 'selected' : ''}>403(b) / 457(b)</option>
+                                    </optgroup>
+                                    <optgroup label="Tax-Free (Roth)">
+                                        <option value="roth_ira" ${acc.preset === 'roth_ira' ? 'selected' : ''}>Roth IRA</option>
+                                        <option value="roth_401k" ${acc.preset === 'roth_401k' ? 'selected' : ''}>Roth 401(k)</option>
+                                        <option value="roth_sep" ${acc.preset === 'roth_sep' ? 'selected' : ''}>Roth SEP IRA</option>
+                                        <option value="hsa" ${acc.preset === 'hsa' ? 'selected' : ''}>HSA (Tax-Free)</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-500 mb-1">Current Balance ($)</label>
+                                <input type="number" value="${acc.balance}" min="0" step="1000" data-field="balance"
+                                    class="nontaxable-input w-full bg-white rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none">
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between pt-0.5 text-[11px]">
+                            <span class="text-slate-500">Tax Treatment:</span>
+                            <span class="tax-type-badge px-2 py-0.5 rounded-full font-semibold ${badgeClass}">${badgeLabel}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // =====================================================================
+        // SYNC STATIC INPUTS & DISPLAY MODE
+        // =====================================================================
+
+        function syncStaticInputs() {
+            document.getElementById('input-birth-year').value = state.birthYear;
+            document.getElementById('input-filing-status').value = state.filingStatus;
+            document.getElementById('input-spending').value = state.annualSpending;
+            document.getElementById('input-return').value = state.expectedReturn;
+            document.getElementById('input-inflation').value = state.inflationRate;
+            document.getElementById('input-plan-age').value = state.planToAge;
+            document.getElementById('input-state-tax').value = state.stateTaxRate;
+            document.getElementById('input-withdrawal-order').value = state.withdrawalOrder;
+            document.getElementById('input-early-penalty').checked = Boolean(state.applyEarlyPenalty);
+
+            updateDerivedInputBadges();
+            updateDisplayModeButtons();
+        }
+
+        function updateDerivedInputBadges() {
+            const currentAge = CURRENT_YEAR - state.birthYear;
+            document.getElementById('badge-current-age').textContent = `Age ${currentAge} in ${CURRENT_YEAR}`;
+
+            const r = (Number(state.expectedReturn) || 0) / 100;
+            const i = (Number(state.inflationRate) || 0) / 100;
+            const realReturn = ((1 + r) / (1 + i) - 1) * 100;
+            document.getElementById('display-real-return').textContent = `${realReturn.toFixed(2)}%`;
+        }
+
+        function updateDisplayModeButtons() {
+            const isReal = state.displayMode === 'real';
+            const btnReal = document.getElementById('btn-mode-real');
+            const btnNom = document.getElementById('btn-mode-nominal');
+
+            if (isReal) {
+                btnReal.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-indigo-700 shadow-sm';
+                btnNom.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+            } else {
+                btnNom.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-indigo-700 shadow-sm';
+                btnReal.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+            }
+
+            const label = isReal ? "Today's Dollars" : 'Future Dollars';
+            document.getElementById('chart1-badge').textContent = label;
+            document.getElementById('chart2-badge').textContent = label;
+        }
+
+        // =====================================================================
+        // RENDER KPIs, CHARTS & SIMULATION TABLE
+        // =====================================================================
+
+        function recalculateAndRender() {
+            saveState();
+            updateDerivedInputBadges();
+
+            const result = findEarliestRetirement(state);
+            lastSimulation = result;
+            const { achievable, sim } = result;
+
+            // --- 1. Update KPI Cards ---
+            const yrsAway = sim.retireYear - CURRENT_YEAR;
+            const kpiYearsAway = document.getElementById('kpi-years-away');
+            const kpiRetireYear = document.getElementById('kpi-retire-year');
+            const kpiRetireAge = document.getElementById('kpi-retire-age');
+            const kpiRetireNote = document.getElementById('kpi-retire-note');
+
+            if (achievable) {
+                kpiRetireYear.textContent = sim.retireYear;
+                kpiRetireAge.textContent = `Age ${sim.retireAge}`;
+                if (yrsAway <= 0) {
+                    kpiYearsAway.textContent = 'Ready Now!';
+                    kpiYearsAway.className = 'text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full whitespace-nowrap';
+                } else {
+                    kpiYearsAway.textContent = `In ${yrsAway} yr${yrsAway === 1 ? '' : 's'}`;
+                    kpiYearsAway.className = 'text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full whitespace-nowrap';
+                }
+                kpiRetireNote.textContent = `Portfolio lasts through age ${state.planToAge}`;
+            } else {
+                kpiRetireYear.textContent = 'Not Yet';
+                kpiRetireAge.textContent = `Past Age ${state.planToAge}`;
+                kpiYearsAway.textContent = 'Shortfall';
+                kpiYearsAway.className = 'text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded-full whitespace-nowrap';
+                kpiRetireNote.textContent = 'Increase savings or lower spending target';
+            }
+
+            document.getElementById('kpi-portfolio-real').textContent = fmtCurrency(sim.portfolioAtRetireReal, true);
+            document.getElementById('kpi-portfolio-nominal').textContent = fmtCurrency(sim.portfolioAtRetireNominal, true);
+            document.getElementById('kpi-spending-nominal').textContent = fmtCurrency(sim.firstYrSpendingNominal);
+            document.getElementById('kpi-spending-real').textContent = fmtCurrency(state.annualSpending) + '/yr';
+            document.getElementById('kpi-tax-rate').textContent = fmtPercent(sim.avgEffTaxRate, 1);
+            document.getElementById('kpi-lifetime-tax').textContent = fmtCurrency(sim.totalRetireTaxReal);
+
+            // --- 2. Render Charts ---
+            renderPortfolioChart(sim, achievable);
+            renderWithdrawalChart(sim);
+
+            // --- 3. Render Table ---
+            renderSimulationTable(sim);
+        }
+
+        // Custom Chart.js plugin for vertical dashed retirement line
+        const retireLinePlugin = {
+            id: 'retireLinePlugin',
+            afterDatasetsDraw(chart, args, pluginOptions) {
+                const retireIdx = pluginOptions.retireIndex;
+                if (retireIdx === undefined || retireIdx < 0) return;
+
+                const { ctx, chartArea: { top, bottom }, scales: { x } } = chart;
+                const xPos = x.getPixelForValue(retireIdx);
+                if (!isFinite(xPos)) return;
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.setLineDash([5, 5]);
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#4f46e5';
+                ctx.moveTo(xPos, top);
+                ctx.lineTo(xPos, bottom);
+                ctx.stroke();
+
+                // Label pill
+                const labelText = pluginOptions.label || 'Retire';
+                ctx.setLineDash([]);
+                ctx.font = '600 11px Inter, sans-serif';
+                const textWidth = ctx.measureText(labelText).width;
+                const pillW = textWidth + 14;
+                const pillH = 22;
+                const pillX = Math.min(Math.max(xPos - pillW / 2, chart.chartArea.left + 4), chart.chartArea.right - pillW - 4);
+                const pillY = top + 6;
+
+                ctx.fillStyle = '#4f46e5';
+                ctx.beginPath();
+                ctx.roundRect(pillX, pillY, pillW, pillH, 6);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(labelText, pillX + pillW / 2, pillY + pillH / 2);
+                ctx.restore();
+            }
+        };
+
+        function renderPortfolioChart(sim, achievable) {
+            const canvas = document.getElementById('chart-portfolio');
+            if (!canvas) return;
+            const isReal = state.displayMode === 'real';
+
+            const labels = sim.rows.map(r => `${r.year} (${r.age})`);
+            const scaleVal = (val, row) => Math.round(isReal ? val / row.inflationFactor : val);
+
+            const taxableData = sim.rows.map(r => scaleVal(r.endTaxable, r));
+            const rothData = sim.rows.map(r => scaleVal(r.endRoth, r));
+            const deferredData = sim.rows.map(r => scaleVal(r.endDeferred, r));
+
+            const retireIdx = achievable ? sim.rows.findIndex(r => r.year === sim.retireYear) : -1;
+
+            if (portfolioChart) portfolioChart.destroy();
+
+            portfolioChart = new Chart(canvas.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'Taxable Brokerage',
+                            data: taxableData,
+                            backgroundColor: 'rgba(59, 130, 246, 0.25)',
+                            borderColor: '#3b82f6',
+                            borderWidth: 2,
+                            fill: true,
+                            pointRadius: 0,
+                            tension: 0.25
+                        },
+                        {
+                            label: 'Tax-Free (Roth)',
+                            data: rothData,
+                            backgroundColor: 'rgba(16, 185, 129, 0.28)',
+                            borderColor: '#10b981',
+                            borderWidth: 2,
+                            fill: true,
+                            pointRadius: 0,
+                            tension: 0.25
+                        },
+                        {
+                            label: 'Tax-Deferred (401k / SEP / IRA)',
+                            data: deferredData,
+                            backgroundColor: 'rgba(245, 158, 11, 0.25)',
+                            borderColor: '#f59e0b',
+                            borderWidth: 2,
+                            fill: true,
+                            pointRadius: 0,
+                            tension: 0.25
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { usePointStyle: true, boxWidth: 8, font: { size: 11, weight: '600' } }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => `${ctx.dataset.label}: ${fmtCurrency(ctx.parsed.y)}`
+                            }
+                        },
+                        retireLinePlugin: {
+                            retireIndex: retireIdx,
+                            label: achievable ? `Retire ${sim.retireYear} (Age ${sim.retireAge})` : ''
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { maxTicksLimit: 10, font: { size: 11 } }
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { size: 11 },
+                                callback: (v) => fmtCurrency(v, true)
+                            }
+                        }
+                    }
+                },
+                plugins: [retireLinePlugin]
+            });
+        }
+
+        function renderWithdrawalChart(sim) {
+            const canvas = document.getElementById('chart-withdrawals');
+            if (!canvas) return;
+            const isReal = state.displayMode === 'real';
+
+            const retireRows = sim.rows.filter(r => r.phase === 'Retirement');
+            const labels = retireRows.map(r => `${r.year} (${r.age})`);
+            const scaleVal = (val, row) => Math.round(isReal ? val / row.inflationFactor : val);
+
+            const wdTaxable = retireRows.map(r => scaleVal(r.pulledTaxable, r));
+            const wdRoth = retireRows.map(r => scaleVal(r.pulledRoth, r));
+            const wdDeferred = retireRows.map(r => scaleVal(r.pulledDeferred, r));
+            const taxesData = retireRows.map(r => scaleVal(r.totalTax, r));
+
+            if (withdrawalChart) withdrawalChart.destroy();
+
+            withdrawalChart = new Chart(canvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            type: 'line',
+                            label: 'Total Taxes & Penalties',
+                            data: taxesData,
+                            borderColor: '#e11d48',
+                            backgroundColor: '#e11d48',
+                            borderWidth: 2.5,
+                            pointRadius: 2,
+                            tension: 0.2,
+                            order: 0
+                        },
+                        {
+                            label: 'Taxable Brokerage W/D',
+                            data: wdTaxable,
+                            backgroundColor: '#3b82f6',
+                            stack: 'wd',
+                            borderRadius: 2,
+                            order: 1
+                        },
+                        {
+                            label: 'Tax-Free (Roth) W/D',
+                            data: wdRoth,
+                            backgroundColor: '#10b981',
+                            stack: 'wd',
+                            borderRadius: 2,
+                            order: 2
+                        },
+                        {
+                            label: 'Tax-Deferred W/D',
+                            data: wdDeferred,
+                            backgroundColor: '#f59e0b',
+                            stack: 'wd',
+                            borderRadius: 2,
+                            order: 3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { usePointStyle: true, boxWidth: 8, font: { size: 11, weight: '600' } }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => `${ctx.dataset.label}: ${fmtCurrency(ctx.parsed.y)}`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            stacked: true,
+                            grid: { display: false },
+                            ticks: { maxTicksLimit: 10, font: { size: 11 } }
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { size: 11 },
+                                callback: (v) => fmtCurrency(v, true)
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderSimulationTable(sim) {
+            const tbody = document.getElementById('simulation-table-body');
+            if (!tbody) return;
+            const isReal = state.displayMode === 'real';
+            const scaleVal = (val, row) => isReal ? val / row.inflationFactor : val;
+
+            tbody.innerHTML = sim.rows.map((r) => {
+                const isRet = r.phase === 'Retirement';
+                const rowBg = r.shortfall
+                    ? 'bg-rose-50/70'
+                    : (r.year === sim.retireYear ? 'bg-indigo-50/50' : 'hover:bg-slate-50');
+
+                const phaseBadge = isRet
+                    ? (r.shortfall
+                        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Shortfall</span>'
+                        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">Retirement</span>')
+                    : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Growth</span>';
+
+                const gl = scaleVal(r.realizedGainLoss, r);
+                const glClass = gl > 1 ? 'text-emerald-700' : (gl < -1 ? 'text-rose-600' : 'text-slate-400');
+
+                return `
+                    <tr class="${rowBg} transition-colors">
+                        <td class="py-2.5 px-4 font-bold text-slate-900">${r.year}</td>
+                        <td class="py-2.5 px-3 text-slate-600">${r.age}</td>
+                        <td class="py-2.5 px-3">${phaseBadge}</td>
+                        <td class="py-2.5 px-3 text-right font-semibold">${isRet ? fmtCurrency(scaleVal(r.spendingNominal, r)) : '—'}</td>
+                        <td class="py-2.5 px-3 text-right text-blue-700">${r.pulledTaxable > 0.5 ? fmtCurrency(scaleVal(r.pulledTaxable, r)) : '—'}</td>
+                        <td class="py-2.5 px-3 text-right text-emerald-700">${r.pulledRoth > 0.5 ? fmtCurrency(scaleVal(r.pulledRoth, r)) : '—'}</td>
+                        <td class="py-2.5 px-3 text-right text-amber-700">${r.pulledDeferred > 0.5 ? fmtCurrency(scaleVal(r.pulledDeferred, r)) : '—'}</td>
+                        <td class="py-2.5 px-3 text-right ${glClass}">${Math.abs(gl) > 0.5 ? fmtCurrency(gl) : '—'}</td>
+                        <td class="py-2.5 px-3 text-right text-rose-700 font-semibold">${r.totalTax > 0.5 ? fmtCurrency(scaleVal(r.totalTax, r)) : '—'}</td>
+                        <td class="py-2.5 px-3 text-right text-slate-600">${r.totalGross > 0.5 ? fmtPercent(r.effTaxRate, 1) : '—'}</td>
+                        <td class="py-2.5 px-4 text-right font-bold text-slate-900">${fmtCurrency(scaleVal(r.endTotal, r))}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // =====================================================================
+        // PROFILE EXPORT & IMPORT
+        // =====================================================================
+
+        const PROFILE_URL_FIELDS = [
+            'birthYear', 'filingStatus', 'annualSpending', 'expectedReturn', 'inflationRate',
+            'planToAge', 'stateTaxRate', 'withdrawalOrder', 'applyEarlyPenalty', 'displayMode'
+        ];
+        const PROFILE_URL_NUMBERS = ['birthYear', 'annualSpending', 'expectedReturn', 'inflationRate', 'planToAge', 'stateTaxRate'];
+
+        function clearProfileUrlParameters(params) {
+            for (const key of Array.from(params.keys())) {
+                if (key === 'profileVersion' || PROFILE_URL_FIELDS.includes(key) ||
+                    key === 'taxableCount' || key === 'nonTaxableCount' ||
+                    /^(taxable|nonTaxable)\.\d+\.(id|name|balance|unrealizedGain|preset)$/.test(key)) {
+                    params.delete(key);
+                }
+            }
+        }
+
+        function updateProfileLink() {
+            const url = new URL(window.location.href);
+            clearProfileUrlParameters(url.searchParams);
+            url.searchParams.set('profileVersion', '1');
+            for (const field of PROFILE_URL_FIELDS) url.searchParams.set(field, String(state[field]));
+            for (const [prefix, accounts, fields] of [
+                ['taxable', state.taxableAccounts, ['id', 'name', 'balance', 'unrealizedGain']],
+                ['nonTaxable', state.nonTaxableAccounts, ['id', 'name', 'preset', 'balance']]
+            ]) {
+                url.searchParams.set(`${prefix}Count`, String(accounts.length));
+                accounts.forEach((account, index) => {
+                    for (const field of fields) url.searchParams.set(`${prefix}.${index}.${field}`, String(account[field]));
+                });
+            }
+            const input = document.getElementById('profile-link');
+            input.value = url.href;
+            try {
+                window.history.replaceState(window.history.state, '', url.href);
+            } catch (error) {
+                showToast(`Could not update address bar: ${error.message}`, true);
+            }
+        }
+
+        function createProfileLink() {
+            profileLinkActive = true;
+            updateProfileLink();
+            const input = document.getElementById('profile-link');
+            document.getElementById('profile-link-container').classList.remove('hidden');
+            input.focus();
+            input.select();
+        }
+
+        function loadProfileFromUrl() {
+            const url = new URL(window.location.href);
+            const params = url.searchParams;
+            if (!params.has('profileVersion')) return false;
+            const required = (key) => {
+                const values = params.getAll(key);
+                if (values.length !== 1) throw new Error(`Missing or duplicate ${key}.`);
+                return values[0];
+            };
+            const number = (key) => {
+                const value = required(key);
+                if (!value.trim() || !Number.isFinite(Number(value))) throw new Error(`Invalid ${key}.`);
+                return Number(value);
+            };
+            if (required('profileVersion') !== '1') throw new Error('Unsupported profile link version.');
+            const profile = {};
+            for (const field of PROFILE_URL_FIELDS) {
+                if (PROFILE_URL_NUMBERS.includes(field)) profile[field] = number(field);
+                else if (field === 'applyEarlyPenalty') {
+                    const value = required(field);
+                    if (value !== 'true' && value !== 'false') throw new Error('Invalid applyEarlyPenalty.');
+                    profile[field] = value === 'true';
+                } else profile[field] = required(field);
+            }
+            const accounts = (prefix, fields) => {
+                const count = number(`${prefix}Count`);
+                if (!Number.isInteger(count) || count < 0 || count > Array.from(params).length) {
+                    throw new Error(`Invalid ${prefix}Count.`);
+                }
+                return Array.from({ length: count }, (_, index) => {
+                    const account = {};
+                    for (const field of fields) {
+                        const key = `${prefix}.${index}.${field}`;
+                        account[field] = field === 'balance' || field === 'unrealizedGain' ? number(key) : required(key);
+                    }
+                    return account;
+                });
+            };
+            profile.taxableAccounts = accounts('taxable', ['id', 'name', 'balance', 'unrealizedGain']);
+            profile.nonTaxableAccounts = accounts('nonTaxable', ['id', 'name', 'preset', 'balance']);
+            state = validateProfile({ version: 1, profile });
+            return true;
+        }
+
+        function exportProfile() {
+            const blob = new Blob([JSON.stringify({ version: 1, profile: state }, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'retirement-profile.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Profile exported successfully');
+        }
+
+        function validateProfile(data) {
+            if (!data || typeof data !== 'object' || data.version !== 1 || !data.profile || typeof data.profile !== 'object') {
+                throw new Error('Unsupported or invalid profile file.');
+            }
+            const profile = data.profile;
+            const ranges = {
+                birthYear: [1930, 2008], annualSpending: [0, 10000000],
+                expectedReturn: [0, 25], inflationRate: [0, 15],
+                planToAge: [60, 115], stateTaxRate: [0, 15]
+            };
+            for (const [key, [min, max]] of Object.entries(ranges)) {
+                if (!Number.isFinite(profile[key]) || profile[key] < min || profile[key] > max) {
+                    throw new Error(`Invalid ${key} in profile.`);
+                }
+            }
+            if (!['Single', 'MFJ', 'HoH'].includes(profile.filingStatus) ||
+                !['bridge', 'strict'].includes(profile.withdrawalOrder) ||
+                !['real', 'nominal'].includes(profile.displayMode) ||
+                typeof profile.applyEarlyPenalty !== 'boolean') {
+                throw new Error('Invalid settings in profile.');
+            }
+            const validateAccounts = (accounts, taxable) => {
+                if (!Array.isArray(accounts)) throw new Error('Invalid accounts in profile.');
+                const ids = new Set();
+                return accounts.map((account) => {
+                    if (!account || typeof account !== 'object' ||
+                        typeof account.id !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(account.id) ||
+                        ids.has(account.id) || typeof account.name !== 'string' ||
+                        !Number.isFinite(account.balance) ||
+                        (taxable && !Number.isFinite(account.unrealizedGain)) ||
+                        (!taxable && (typeof account.preset !== 'string' ||
+                            !Object.prototype.hasOwnProperty.call(TAX_ADVANTAGED_PRESETS, account.preset)))) {
+                        throw new Error('Invalid account in profile.');
+                    }
+                    ids.add(account.id);
+                    return taxable
+                        ? { id: account.id, name: account.name, balance: account.balance, unrealizedGain: account.unrealizedGain }
+                        : { id: account.id, name: account.name, preset: account.preset, balance: account.balance };
+                });
+            };
+            return {
+                birthYear: profile.birthYear, filingStatus: profile.filingStatus,
+                annualSpending: profile.annualSpending, expectedReturn: profile.expectedReturn,
+                inflationRate: profile.inflationRate, planToAge: profile.planToAge,
+                stateTaxRate: profile.stateTaxRate, withdrawalOrder: profile.withdrawalOrder,
+                applyEarlyPenalty: profile.applyEarlyPenalty, displayMode: profile.displayMode,
+                taxableAccounts: validateAccounts(profile.taxableAccounts, true),
+                nonTaxableAccounts: validateAccounts(profile.nonTaxableAccounts, false)
+            };
+        }
+
+        async function importProfile(event) {
+            const input = event.target;
+            const file = input.files[0];
+            if (!file) return;
+            let imported;
+            try {
+                imported = validateProfile(JSON.parse(await file.text()));
+            } catch (error) {
+                showToast(`Could not load profile: ${error.message}`, true);
+                input.value = '';
+                return;
+            }
+            input.value = '';
+            state = imported;
+            syncStaticInputs();
+            renderTaxableAccounts();
+            renderNonTaxableAccounts();
+            recalculateAndRender();
+            showToast('Profile loaded successfully');
+        }
+
+        // =====================================================================
+        // CSV EXPORT
+        // =====================================================================
+
+        function exportSimulationCsv() {
+            if (!lastSimulation || !lastSimulation.sim) return;
+            const isReal = state.displayMode === 'real';
+            const modeLabel = isReal ? 'Real_2026_USD' : 'Nominal_Future_USD';
+            const scaleVal = (val, row) => Math.round(isReal ? val / row.inflationFactor : val);
+
+            const headers = [
+                'Year', 'Age', 'Phase', 'Spending Target',
+                'Taxable Brokerage W/D', 'Tax-Free Roth W/D', 'Tax-Deferred W/D',
+                'Realized Gain/Loss', 'Total Taxes & Penalties', 'Effective Tax Rate (%)',
+                'Ending Taxable', 'Ending Roth', 'Ending Tax-Deferred', 'Ending Total Balance'
+            ];
+
+            const csvRows = [headers.join(',')];
+            for (const r of lastSimulation.sim.rows) {
+                csvRows.push([
+                    r.year,
+                    r.age,
+                    r.shortfall ? 'Shortfall' : r.phase,
+                    scaleVal(r.spendingNominal, r),
+                    scaleVal(r.pulledTaxable, r),
+                    scaleVal(r.pulledRoth, r),
+                    scaleVal(r.pulledDeferred, r),
+                    scaleVal(r.realizedGainLoss, r),
+                    scaleVal(r.totalTax, r),
+                    r.effTaxRate.toFixed(2),
+                    scaleVal(r.endTaxable, r),
+                    scaleVal(r.endRoth, r),
+                    scaleVal(r.endDeferred, r),
+                    scaleVal(r.endTotal, r)
+                ].join(','));
+            }
+
+            const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `retirement_simulation_${modeLabel}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('CSV exported successfully');
+        }
+
+        // =====================================================================
+        // EVENT LISTENERS & INITIALIZATION
+        // =====================================================================
+
+        function bindEvents() {
+            // 1. Static Profile & Assumptions Inputs
+            const bindNum = (id, key, minVal, maxVal) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.addEventListener('input', () => {
+                    const num = parseFloat(el.value);
+                    if (!isNaN(num)) {
+                        state[key] = Math.min(maxVal, Math.max(minVal, num));
+                        recalculateAndRender();
+                    }
+                });
+            };
+
+            bindNum('input-birth-year', 'birthYear', 1930, 2008);
+            bindNum('input-spending', 'annualSpending', 0, 10000000);
+            bindNum('input-return', 'expectedReturn', 0, 25);
+            bindNum('input-inflation', 'inflationRate', 0, 15);
+            bindNum('input-plan-age', 'planToAge', 60, 115);
+            bindNum('input-state-tax', 'stateTaxRate', 0, 15);
+
+            document.getElementById('input-filing-status').addEventListener('change', (e) => {
+                state.filingStatus = e.target.value;
+                recalculateAndRender();
+            });
+
+            document.getElementById('input-withdrawal-order').addEventListener('change', (e) => {
+                state.withdrawalOrder = e.target.value;
+                recalculateAndRender();
+            });
+
+            document.getElementById('input-early-penalty').addEventListener('change', (e) => {
+                state.applyEarlyPenalty = e.target.checked;
+                recalculateAndRender();
+            });
+
+            // 2. Add Brokerage Account
+            document.getElementById('btn-add-taxable').addEventListener('click', () => {
+                state.taxableAccounts.push({
+                    id: generateId('tx'),
+                    name: `Brokerage Account #${state.taxableAccounts.length + 1}`,
+                    balance: 50000,
+                    unrealizedGain: 10000
+                });
+                renderTaxableAccounts();
+                recalculateAndRender();
+                showToast('Added Taxable Brokerage account');
+            });
+
+            // 3. Add Tax-Advantaged Account
+            document.getElementById('btn-add-nontaxable').addEventListener('click', () => {
+                state.nonTaxableAccounts.push({
+                    id: generateId('nt'),
+                    name: 'Traditional 401(k)',
+                    preset: 'trad_401k',
+                    balance: 50000
+                });
+                renderNonTaxableAccounts();
+                recalculateAndRender();
+                showToast('Added Tax-Advantaged account');
+            });
+
+            // 4. Delegated Events for Taxable Accounts List
+            const taxableList = document.getElementById('taxable-accounts-list');
+            taxableList.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-remove-taxable]');
+                if (!btn) return;
+                const id = btn.getAttribute('data-remove-taxable');
+                state.taxableAccounts = state.taxableAccounts.filter(a => a.id !== id);
+                renderTaxableAccounts();
+                recalculateAndRender();
+                showToast('Removed Brokerage account');
+            });
+
+            taxableList.addEventListener('input', (e) => {
+                if (!e.target.classList.contains('taxable-input')) return;
+                const card = e.target.closest('[data-taxable-id]');
+                if (!card) return;
+                const id = card.getAttribute('data-taxable-id');
+                const field = e.target.getAttribute('data-field');
+                const acc = state.taxableAccounts.find(a => a.id === id);
+                if (!acc) return;
+
+                if (field === 'name') {
+                    acc.name = e.target.value;
+                    saveState();
+                    return;
+                }
+
+                acc[field] = parseFloat(e.target.value) || 0;
+
+                // Update cost basis & gain badge in-place without losing input focus
+                const bal = Math.max(0, Number(acc.balance) || 0);
+                const gain = Number(acc.unrealizedGain) || 0;
+                const basis = Math.max(0, bal - gain);
+                const gainPct = bal > 0 ? (gain / bal) * 100 : 0;
+
+                const basisEl = card.querySelector('.basis-display');
+                const badgeEl = card.querySelector('.gain-badge');
+                if (basisEl) basisEl.textContent = fmtCurrency(basis);
+                if (badgeEl) {
+                    if (gain > 0) {
+                        badgeEl.className = 'gain-badge px-2 py-0.5 rounded-full font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                        badgeEl.textContent = `+${gainPct.toFixed(1)}% Gain`;
+                    } else if (gain < 0) {
+                        badgeEl.className = 'gain-badge px-2 py-0.5 rounded-full font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+                        badgeEl.textContent = `${gainPct.toFixed(1)}% Loss`;
+                    } else {
+                        badgeEl.className = 'gain-badge px-2 py-0.5 rounded-full font-semibold bg-slate-100 text-slate-600';
+                        badgeEl.textContent = '0.0% Gain';
+                    }
+                }
+
+                recalculateAndRender();
+            });
+
+            // 5. Delegated Events for Tax-Advantaged Accounts List
+            const nonTaxableList = document.getElementById('nontaxable-accounts-list');
+            nonTaxableList.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-remove-nontaxable]');
+                if (!btn) return;
+                const id = btn.getAttribute('data-remove-nontaxable');
+                state.nonTaxableAccounts = state.nonTaxableAccounts.filter(a => a.id !== id);
+                renderNonTaxableAccounts();
+                recalculateAndRender();
+                showToast('Removed Tax-Advantaged account');
+            });
+
+            const handleNonTaxableChange = (e) => {
+                if (!e.target.classList.contains('nontaxable-input')) return;
+                const card = e.target.closest('[data-nontaxable-id]');
+                if (!card) return;
+                const id = card.getAttribute('data-nontaxable-id');
+                const field = e.target.getAttribute('data-field');
+                const acc = state.nonTaxableAccounts.find(a => a.id === id);
+                if (!acc) return;
+
+                if (field === 'name') {
+                    acc.name = e.target.value;
+                    saveState();
+                    return;
+                }
+
+                if (field === 'preset') {
+                    acc.preset = e.target.value;
+                    const isRoth = getPresetTaxType(acc.preset) === 'roth';
+                    const badgeEl = card.querySelector('.tax-type-badge');
+                    if (badgeEl) {
+                        badgeEl.className = isRoth
+                            ? 'tax-type-badge px-2 py-0.5 rounded-full font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'tax-type-badge px-2 py-0.5 rounded-full font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+                        badgeEl.textContent = isRoth ? 'Tax-Free (Roth)' : 'Tax-Deferred (Pre-Tax)';
+                    }
+                    recalculateAndRender();
+                    return;
+                }
+
+                if (field === 'balance') {
+                    acc.balance = Math.max(0, parseFloat(e.target.value) || 0);
+                    recalculateAndRender();
+                }
+            };
+
+            nonTaxableList.addEventListener('input', handleNonTaxableChange);
+            nonTaxableList.addEventListener('change', handleNonTaxableChange);
+
+            // 6. Collapsible Assumptions Panel
+            document.getElementById('btn-toggle-assumptions').addEventListener('click', () => {
+                const body = document.getElementById('assumptions-body');
+                const icon = document.getElementById('icon-assumptions-chevron');
+                body.classList.toggle('hidden');
+                icon.classList.toggle('rotate-180');
+            });
+
+            // 7. Display Mode Toggle (Real vs Nominal)
+            document.getElementById('btn-mode-real').addEventListener('click', () => {
+                if (state.displayMode === 'real') return;
+                state.displayMode = 'real';
+                updateDisplayModeButtons();
+                recalculateAndRender();
+            });
+
+            document.getElementById('btn-mode-nominal').addEventListener('click', () => {
+                if (state.displayMode === 'nominal') return;
+                state.displayMode = 'nominal';
+                updateDisplayModeButtons();
+                recalculateAndRender();
+            });
+
+            // 8. Reset to Sample Button
+            document.getElementById('btn-reset').addEventListener('click', () => {
+                state = getDefaultState();
+                saveState();
+                syncStaticInputs();
+                renderTaxableAccounts();
+                renderNonTaxableAccounts();
+                recalculateAndRender();
+                showToast('Reset to sample profile');
+            });
+
+            // 9. Export CSV Button
+            document.getElementById('btn-export-csv').addEventListener('click', exportSimulationCsv);
+
+            document.getElementById('btn-export-profile').addEventListener('click', exportProfile);
+            document.getElementById('btn-create-profile-link').addEventListener('click', createProfileLink);
+            const profileInput = document.getElementById('input-import-profile');
+            document.getElementById('btn-import-profile').addEventListener('click', () => profileInput.click());
+            profileInput.addEventListener('change', importProfile);
+        }
+
+        // Boot Application
+        document.addEventListener('DOMContentLoaded', () => {
+            let loadedFromUrl = false;
+            let urlError = null;
+            try {
+                loadedFromUrl = loadProfileFromUrl();
+            } catch (error) {
+                profileLinkActive = false;
+                urlError = error;
+            }
+            syncStaticInputs();
+            renderTaxableAccounts();
+            renderNonTaxableAccounts();
+            bindEvents();
+            recalculateAndRender();
+            if (urlError) showToast(`Could not load profile link: ${urlError.message} Use Show Profile Link to replace it.`, true);
+            else if (loadedFromUrl) showToast('Profile loaded from link');
+        });
+    </script>
+</body>
+</html>
