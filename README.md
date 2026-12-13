@@ -12,6 +12,7 @@ npm run dev
 Run `npm test` for the calculator tests and `npm run build` to generate the
 production site in `dist`. Preview that build with `npm run preview`.
 Use `npm run lint` for Vite+ linting or `npm run fmt` to format files.
+The install also enables a pre-commit hook that formats and lints staged files.
 
 The address bar contains a link to the current profile and updates as inputs
 change. Opening a profile link replaces the locally saved profile. Use **Show

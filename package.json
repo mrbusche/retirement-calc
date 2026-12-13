@@ -1,7 +1,7 @@
 {
   "name": "retirement-calc",
-  "private": true,
   "version": "1.0.0",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "vp dev",
@@ -9,7 +9,8 @@
     "preview": "vp preview",
     "test": "node --test",
     "lint": "vp lint",
-    "fmt": "vp fmt"
+    "fmt": "vp fmt",
+    "prepare": "vp config --no-agent"
   },
   "dependencies": {
     "@fontsource/inter": "5.3.2",
