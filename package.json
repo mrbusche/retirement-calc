@@ -7,7 +7,8 @@
     "dev": "vp dev",
     "build": "vp build",
     "preview": "vp preview",
-    "test": "node --test",
+    "test": "vp test run",
+    "test:watch": "vp test watch",
     "lint": "vp lint",
     "fmt": "vp fmt",
     "prepare": "vp config --no-agent"

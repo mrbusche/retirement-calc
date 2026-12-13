@@ -9,7 +9,8 @@ npm ci
 npm run dev
 ```
 
-Run `npm test` for the calculator tests and `npm run build` to generate the
+Run `npm test` for the Vitest suites, `npm run test:watch` to rerun them as you
+work, and `npm run build` to generate the
 production site in `dist`. Preview that build with `npm run preview`.
 Use `npm run lint` for Vite+ linting or `npm run fmt` to format files.
 The install also enables a pre-commit hook that formats and lints staged files.

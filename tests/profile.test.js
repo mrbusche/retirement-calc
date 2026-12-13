@@ -1,7 +1,8 @@
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+import { test } from 'vite-plus/test';
 
 function createApp(initialUrl = 'https://example.test/calculator?theme=dark#results', savedProfile) {
   const html = fs.readFileSync('index.html', 'utf8');
