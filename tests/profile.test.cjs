@@ -51,6 +51,7 @@ function createApp(initialUrl = 'https://example.test/calculator?theme=dark#resu
     });
     vm.runInContext(script, context);
     vm.runInContext(`
+        globalThis.realRecalculate = recalculateAndRender;
         syncStaticInputs = () => { globalThis.synced = true; };
         renderTaxableAccounts = () => { globalThis.taxableRendered = true; };
         renderNonTaxableAccounts = () => { globalThis.nonTaxableRendered = true; };
@@ -72,6 +73,7 @@ test('exports and restores current inputs, accounts and display mode', async () 
         state.birthYear = 1978;
         state.displayMode = 'nominal';
         state.socialSecurityMonthly = 2345;
+        state.socialSecurityAge = 67;
         state.taxableAccounts = [{ id: 'tx_1', name: 'Savings & investments', balance: 12345, unrealizedGain: -500, annualContribution: 4567 }];
         state.nonTaxableAccounts = [];
     `, app.context);
@@ -94,6 +96,7 @@ test('exports and restores current inputs, accounts and display mode', async () 
     assert.deepEqual(JSON.parse(app.storage.get('retirement_tax_calc_v3')), original);
     assert.equal(new URL(app.window.location.href).searchParams.get('displayMode'), 'nominal');
     assert.equal(new URL(app.window.location.href).searchParams.get('socialSecurityMonthly'), '2345');
+    assert.equal(new URL(app.window.location.href).searchParams.get('socialSecurityAge'), '67');
     assert.equal(new URL(app.window.location.href).searchParams.get('taxable.0.annualContribution'), '4567');
     assert.equal(new URL(app.window.location.href).searchParams.get('nonTaxableCount'), '0');
 });
@@ -107,6 +110,10 @@ test('keeps the address and displayed link current and restores the profile on r
     const socialSecurity = app.element('input-social-security');
     socialSecurity.value = '2100';
     socialSecurity.listeners.input();
+    const socialSecurityAge = app.element('input-social-security-age');
+    assert.equal(app.state().socialSecurityAge, 62);
+    socialSecurityAge.value = '67';
+    socialSecurityAge.listeners.input();
     app.element('taxable-accounts-list').listeners.input({
         target: {
             value: '3500',
@@ -142,6 +149,7 @@ test('keeps the address and displayed link current and restores the profile on r
     assert.equal(url.hash, '#results');
     assert.equal(url.searchParams.get('birthYear'), '1978');
     assert.equal(url.searchParams.get('socialSecurityMonthly'), '2100');
+    assert.equal(url.searchParams.get('socialSecurityAge'), '67');
     assert.equal(url.searchParams.get('taxable.0.annualContribution'), '3500');
     assert.equal(url.searchParams.get('nonTaxable.3.name'), 'Roth & savings');
     assert.equal(url.searchParams.get('nonTaxable.3.annualContribution'), '8000');
@@ -176,26 +184,108 @@ test('older JSON profiles and links without Social Security retain zero benefits
     app.boot();
     const oldUrl = new URL(app.window.location.href);
     oldUrl.searchParams.delete('socialSecurityMonthly');
+    oldUrl.searchParams.delete('socialSecurityAge');
     for (const key of [...oldUrl.searchParams.keys()]) {
         if (key.endsWith('.annualContribution')) oldUrl.searchParams.delete(key);
     }
     const reloaded = createApp(oldUrl.href);
     reloaded.boot();
     assert.equal(reloaded.state().socialSecurityMonthly, 0);
+    assert.equal(reloaded.state().socialSecurityAge, 62);
     assert.equal(reloaded.state().taxableAccounts[0].annualContribution, 0);
     assert.equal(reloaded.state().nonTaxableAccounts[0].annualContribution, 0);
     const profile = reloaded.state();
     delete profile.socialSecurityMonthly;
+    delete profile.socialSecurityAge;
     for (const account of [...profile.taxableAccounts, ...profile.nonTaxableAccounts]) delete account.annualContribution;
     const input = app.element('input-import-profile');
     input.files = [{ text: async () => JSON.stringify({ version: 1, profile }) }];
     await input.listeners.change({ target: input });
     assert.equal(app.state().socialSecurityMonthly, 0);
+    assert.equal(app.state().socialSecurityAge, 62);
     assert.equal(app.state().taxableAccounts[0].annualContribution, 0);
     const stored = createApp('https://example.test/', profile);
     stored.boot();
+    assert.equal(stored.state().socialSecurityAge, 62);
     assert.equal(stored.state().taxableAccounts[0].annualContribution, 0);
     assert.equal(new URL(stored.window.location.href).searchParams.get('nonTaxable.0.annualContribution'), '0');
+});
+
+test('cleared numeric inputs update state and survive profile link reloads', () => {
+    const app = createApp();
+    app.boot();
+    for (const [id, key] of [
+        ['input-birth-year', 'birthYear'], ['input-spending', 'annualSpending'],
+        ['input-social-security', 'socialSecurityMonthly'], ['input-social-security-age', 'socialSecurityAge'],
+        ['input-return', 'expectedReturn'], ['input-inflation', 'inflationRate'],
+        ['input-plan-age', 'planToAge'], ['input-state-tax', 'stateTaxRate']
+    ]) {
+        const input = app.element(id);
+        input.value = '';
+        input.listeners.input();
+        assert.equal(app.state()[key], 0, key);
+        assert.equal(new URL(app.window.location.href).searchParams.get(key), '0');
+        input.listeners.blur();
+        assert.equal(input.value, '0', key);
+    }
+    for (const [list, id, fields] of [
+        ['taxable-accounts-list', 'tx_1', ['balance', 'unrealizedGain', 'annualContribution']],
+        ['nontaxable-accounts-list', 'nt_1', ['balance', 'annualContribution']]
+    ]) {
+        for (const field of fields) {
+            const event = {
+                target: {
+                    type: 'number',
+                    value: '',
+                    classList: { contains: () => true },
+                    closest: () => ({ getAttribute: () => id, querySelector: () => null }),
+                    getAttribute: () => field
+                }
+            };
+            app.element(list).listeners.input(event);
+            app.element(list).listeners.focusout(event);
+            assert.equal(event.target.value, '0', `${list}.${field}`);
+        }
+    }
+    const reloaded = createApp(app.window.location.href);
+    reloaded.boot();
+    assert.deepEqual(reloaded.state(), app.state());
+    assert.equal(reloaded.state().taxableAccounts[0].balance, 0);
+    assert.equal(reloaded.state().taxableAccounts[0].unrealizedGain, 0);
+    assert.equal(reloaded.state().nonTaxableAccounts[0].balance, 0);
+});
+
+test('clearing Social Security immediately removes benefits from the simulation', () => {
+    const app = createApp();
+    app.boot();
+    vm.runInContext(`
+        state.birthYear = CURRENT_YEAR - 62;
+        state.planToAge = 63;
+        state.socialSecurityAge = 62;
+        state.socialSecurityMonthly = 2000;
+        state.annualSpending = 0;
+        state.expectedReturn = 0;
+        state.inflationRate = 0;
+        state.taxableAccounts = [];
+        state.nonTaxableAccounts = [];
+        recalculateAndRender = realRecalculate;
+        renderPortfolioChart = () => {};
+        renderWithdrawalChart = () => {};
+        renderSimulationTable = () => {};
+    `, app.context);
+    vm.runInContext('recalculateAndRender()', app.context);
+    const benefit = () => vm.runInContext('lastSimulation.sim.rows[0].socialSecurity', app.context);
+    assert.equal(benefit(), 24000);
+    const input = app.element('input-social-security');
+    input.value = '';
+    input.listeners.input();
+    assert.equal(benefit(), 0);
+    assert.equal(JSON.parse(app.storage.get('retirement_tax_calc_v3')).socialSecurityMonthly, 0);
+    input.listeners.blur();
+    assert.equal(input.value, '0');
+    input.value = '1500';
+    input.listeners.input();
+    assert.equal(benefit(), 18000);
 });
 
 test('rejects invalid files without replacing or saving the current profile', async () => {

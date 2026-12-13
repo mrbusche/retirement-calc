@@ -48,6 +48,17 @@ test('benefits start at 62 in retirement and reduce withdrawals while preserving
     assert.equal(age62.effTaxRate, age62.totalTax / (age62.pulledDeferred + 24000) * 100);
 });
 
+test('benefits start at the selected age without changing the entered benefit', () => {
+    const run = engine();
+    const sim = run(`runSimulation({
+        ...getDefaultState(), birthYear: 1964, planToAge: 68, annualSpending: 0,
+        socialSecurityAge: 67, socialSecurityMonthly: 2000, expectedReturn: 0, inflationRate: 0,
+        taxableAccounts: [], nonTaxableAccounts: []
+    }, 2026)`);
+    assert.equal(sim.rows.find(row => row.age === 66).socialSecurity, 0);
+    assert.equal(sim.rows.find(row => row.age === 67).socialSecurity, 24000);
+});
+
 test('benefit-only income can cover spending and surplus is saved after tax', () => {
     const run = engine();
     const sim = run(`runSimulation({

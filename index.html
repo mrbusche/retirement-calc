@@ -141,10 +141,13 @@
                             <p class="text-[11px] text-slate-500 mt-1">In 2026 dollars. Automatically adjusted for inflation each year.</p>
                         </div>
                         <div>
-                            <label for="input-social-security" class="block text-xs font-semibold text-slate-600 mb-1">Social Security at Age 62 ($/month, Before Tax)</label>
+                            <label for="input-social-security" class="block text-xs font-semibold text-slate-600 mb-1">Social Security ($/month, Before Tax)</label>
                             <input type="number" id="input-social-security" min="0" max="1000000" step="1"
                                 class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
-                            <p class="text-[11px] text-slate-500 mt-1">Enter the monthly estimate in today's dollars. Benefits are inflation-adjusted, modeled for full years from age 62 during retirement, and taxed using federal rules and the flat state rate. Benefits while working and the earnings test are not modeled.</p>
+                            <label for="input-social-security-age" class="block text-xs font-semibold text-slate-600 mt-3 mb-1">Social Security Starting Age</label>
+                            <input type="number" id="input-social-security-age" min="0" max="115" step="1"
+                                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                            <p class="text-[11px] text-slate-500 mt-1">Enter the monthly estimate for your chosen starting age in today's dollars. Benefits are inflation-adjusted, modeled for full years from that age during retirement, and taxed using federal rules and the flat state rate. Benefits while working and the earnings test are not modeled.</p>
                         </div>
                     </div>
                 </section>
@@ -505,6 +508,7 @@
                 filingStatus: 'MFJ',
                 annualSpending: 75000,
                 socialSecurityMonthly: 0,
+                socialSecurityAge: 62,
                 expectedReturn: 7.0,
                 inflationRate: 2.5,
                 planToAge: 90,
@@ -965,7 +969,7 @@
 
                 if (isRetired) {
                     spendingNominal = cfg.annualSpending * inflationFactor;
-                    socialSecurity = age >= 62 ? cfg.socialSecurityMonthly * 12 * inflationFactor : 0;
+                    socialSecurity = age >= cfg.socialSecurityAge ? cfg.socialSecurityMonthly * 12 * inflationFactor : 0;
                     const res = solveYearWithdrawal({
                         targetSpending: spendingNominal,
                         taxableLots,
@@ -1251,6 +1255,7 @@
             document.getElementById('input-filing-status').value = state.filingStatus;
             document.getElementById('input-spending').value = state.annualSpending;
             document.getElementById('input-social-security').value = state.socialSecurityMonthly;
+            document.getElementById('input-social-security-age').value = state.socialSecurityAge;
             document.getElementById('input-return').value = state.expectedReturn;
             document.getElementById('input-inflation').value = state.inflationRate;
             document.getElementById('input-plan-age').value = state.planToAge;
@@ -1617,10 +1622,10 @@
         // =====================================================================
 
         const PROFILE_URL_FIELDS = [
-            'birthYear', 'filingStatus', 'annualSpending', 'socialSecurityMonthly', 'expectedReturn', 'inflationRate',
+            'birthYear', 'filingStatus', 'annualSpending', 'socialSecurityMonthly', 'socialSecurityAge', 'expectedReturn', 'inflationRate',
             'planToAge', 'stateTaxRate', 'withdrawalOrder', 'applyEarlyPenalty', 'displayMode'
         ];
-        const PROFILE_URL_NUMBERS = ['birthYear', 'annualSpending', 'socialSecurityMonthly', 'expectedReturn', 'inflationRate', 'planToAge', 'stateTaxRate'];
+        const PROFILE_URL_NUMBERS = ['birthYear', 'annualSpending', 'socialSecurityMonthly', 'socialSecurityAge', 'expectedReturn', 'inflationRate', 'planToAge', 'stateTaxRate'];
 
         function clearProfileUrlParameters(params) {
             for (const key of Array.from(params.keys())) {
@@ -1682,6 +1687,7 @@
             const profile = {};
             for (const field of PROFILE_URL_FIELDS) {
                 if (field === 'socialSecurityMonthly' && !params.has(field)) profile[field] = 0;
+                else if (field === 'socialSecurityAge' && !params.has(field)) profile[field] = 62;
                 else if (PROFILE_URL_NUMBERS.includes(field)) profile[field] = number(field);
                 else if (field === 'applyEarlyPenalty') {
                     const value = required(field);
@@ -1727,14 +1733,14 @@
             if (!data || typeof data !== 'object' || data.version !== 1 || !data.profile || typeof data.profile !== 'object') {
                 throw new Error('Unsupported or invalid profile file.');
             }
-            const profile = { socialSecurityMonthly: 0, ...data.profile };
+            const profile = { socialSecurityMonthly: 0, socialSecurityAge: 62, ...data.profile };
             const ranges = {
-                birthYear: [1930, 2008], annualSpending: [0, 10000000], socialSecurityMonthly: [0, 1000000],
+                birthYear: [1930, 2008], annualSpending: [0, 10000000], socialSecurityMonthly: [0, 1000000], socialSecurityAge: [0, 115],
                 expectedReturn: [0, 25], inflationRate: [0, 15],
                 planToAge: [60, 115], stateTaxRate: [0, 15]
             };
             for (const [key, [min, max]] of Object.entries(ranges)) {
-                if (!Number.isFinite(profile[key]) || profile[key] < min || profile[key] > max) {
+                if (!Number.isFinite(profile[key]) || (profile[key] < min && !(profile[key] === 0 && (key === 'birthYear' || key === 'planToAge'))) || profile[key] > max) {
                     throw new Error(`Invalid ${key} in profile.`);
                 }
             }
@@ -1766,7 +1772,7 @@
             };
             return {
                 birthYear: profile.birthYear, filingStatus: profile.filingStatus,
-                annualSpending: profile.annualSpending, socialSecurityMonthly: profile.socialSecurityMonthly, expectedReturn: profile.expectedReturn,
+                annualSpending: profile.annualSpending, socialSecurityMonthly: profile.socialSecurityMonthly, socialSecurityAge: profile.socialSecurityAge, expectedReturn: profile.expectedReturn,
                 inflationRate: profile.inflationRate, planToAge: profile.planToAge,
                 stateTaxRate: profile.stateTaxRate, withdrawalOrder: profile.withdrawalOrder,
                 applyEarlyPenalty: profile.applyEarlyPenalty, displayMode: profile.displayMode,
@@ -1856,11 +1862,18 @@
             const bindNum = (id, key, minVal, maxVal) => {
                 const el = document.getElementById(id);
                 if (!el) return;
-                el.addEventListener('input', () => {
-                    const num = parseFloat(el.value);
-                    if (!isNaN(num)) {
-                        state[key] = Math.min(maxVal, Math.max(minVal, num));
+                const update = () => {
+                    const num = el.value === '' ? 0 : parseFloat(el.value);
+                    if (Number.isFinite(num)) {
+                        state[key] = el.value === '' ? 0 : Math.min(maxVal, Math.max(minVal, num));
                         recalculateAndRender();
+                    }
+                };
+                el.addEventListener('input', update);
+                el.addEventListener('blur', () => {
+                    if (el.value === '') {
+                        update();
+                        el.value = '0';
                     }
                 });
             };
@@ -1868,6 +1881,7 @@
             bindNum('input-birth-year', 'birthYear', 1930, 2008);
             bindNum('input-spending', 'annualSpending', 0, 10000000);
             bindNum('input-social-security', 'socialSecurityMonthly', 0, 1000000);
+            bindNum('input-social-security-age', 'socialSecurityAge', 0, 115);
             bindNum('input-return', 'expectedReturn', 0, 25);
             bindNum('input-inflation', 'inflationRate', 0, 15);
             bindNum('input-plan-age', 'planToAge', 60, 115);
@@ -1928,7 +1942,7 @@
                 showToast('Removed Brokerage account');
             });
 
-            taxableList.addEventListener('input', (e) => {
+            const handleTaxableInput = (e) => {
                 if (!e.target.classList.contains('taxable-input')) return;
                 const card = e.target.closest('[data-taxable-id]');
                 if (!card) return;
@@ -1969,6 +1983,13 @@
                 }
 
                 recalculateAndRender();
+            };
+            taxableList.addEventListener('input', handleTaxableInput);
+            taxableList.addEventListener('focusout', (e) => {
+                if (e.target.classList.contains('taxable-input') && e.target.type === 'number' && e.target.value === '') {
+                    handleTaxableInput(e);
+                    e.target.value = '0';
+                }
             });
 
             // 5. Delegated Events for Tax-Advantaged Accounts List
@@ -2021,6 +2042,12 @@
 
             nonTaxableList.addEventListener('input', handleNonTaxableChange);
             nonTaxableList.addEventListener('change', handleNonTaxableChange);
+            nonTaxableList.addEventListener('focusout', (e) => {
+                if (e.target.classList.contains('nontaxable-input') && e.target.type === 'number' && e.target.value === '') {
+                    handleNonTaxableChange(e);
+                    e.target.value = '0';
+                }
+            });
 
             // 6. Collapsible Assumptions Panel
             document.getElementById('btn-toggle-assumptions').addEventListener('click', () => {
