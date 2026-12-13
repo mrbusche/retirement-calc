@@ -15,9 +15,11 @@ indexed fields such as `nonTaxable.0.preset=trad_401k` and
 account fields, including names and IDs; use the application to generate a
 complete link.
 
-Enter the estimated monthly Social Security benefit for claiming at age 62 in
-today's dollars. The model adjusts it for inflation and includes a full year of
-benefits from age 62 during retirement. Surplus after-tax benefits are saved in
+Enter the estimated monthly Social Security benefit for the selected starting
+age in today's dollars. The starting age defaults to 62 and can be changed; the
+benefit amount is not automatically adjusted when the age changes. The model
+adjusts it for inflation and includes a full year of benefits from that age
+during retirement. Surplus after-tax benefits are saved in
 taxable investments. Benefits while working and the Social Security earnings
 test are not modeled.
 
