@@ -1,15 +1,5 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
-  "enabledManagers": ["github-actions", "custom.regex"],
-  "customManagers": [
-    {
-      "customType": "regex",
-      "managerFilePatterns": ["/^index\\.html$/"],
-      "matchStrings": [
-        "cdn\\.jsdelivr\\.net/npm/(?<depName>[^@/]+)@(?<currentValue>[^/]+)"
-      ],
-      "datasourceTemplate": "npm"
-    }
-  ]
+  "enabledManagers": ["github-actions", "npm"]
 }

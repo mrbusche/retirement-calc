@@ -1,0 +1,32 @@
+{
+  "name": "retirement-calc",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview",
+    "test": "vp test run",
+    "test:watch": "vp test watch",
+    "lint": "vp lint",
+    "fmt": "vp fmt",
+    "prepare": "vp config --no-agent"
+  },
+  "dependencies": {
+    "@fontsource/inter": "5.3.2",
+    "chart.js": "4.6.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "tailwindcss": "4.3.5",
+    "vite-plus": "1.10.0"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  }
+}
