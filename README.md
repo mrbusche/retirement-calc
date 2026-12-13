@@ -1,5 +1,18 @@
 # retirement-calc
 
+## Local development
+
+Install Node.js 22.18+, 24.11+, or 26+ and run:
+
+```sh
+npm ci
+npm run dev
+```
+
+Run `npm test` for the calculator tests and `npm run build` to generate the
+production site in `dist`. Preview that build with `npm run preview`.
+Use `npm run lint` for Vite+ linting or `npm run fmt` to format files.
+
 The address bar contains a link to the current profile and updates as inputs
 change. Opening a profile link replaces the locally saved profile. Use **Show
 Profile Link** to select the link, or use **Export Profile** and **Load
