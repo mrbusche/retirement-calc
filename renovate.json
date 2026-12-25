@@ -1,5 +1,23 @@
 {
-  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
-  "enabledManagers": ["github-actions", "npm"]
+  "timezone": "America/Chicago",
+  "schedule": ["on friday after 9am and before 5pm"],
+  "packageRules": [
+    {
+      "matchManagers": ["npm"],
+      "enabled": true
+    },
+    {
+      "matchManagers": ["nvm"],
+      "matchFileNames": [".node-version"],
+      "enabled": true
+    },
+    {
+      "matchUpdateTypes": ["major", "minor", "patch", "pin", "digest"],
+      "groupName": "all dependencies",
+      "groupSlug": "all"
+    }
+  ],
+  "assignees": ["@mrbusche"],
+  "ignoreUnstable": false
 }
